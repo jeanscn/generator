@@ -1231,6 +1231,8 @@
             38、actionColumnWidth：操作列宽度，缺省值为”“.当actionColumn有值时有效。
             39、title 列表的标题，默认为“”。当不指定的时候，默认使用label属性值。
             40、showTitle 是否显示标题，true显示，false不显示。缺省值true
+            41、sourceKeyField 选择式主子表的源数据外键字段名，可选。指定后声明该子表行上的哪个字段存放源数据主键（如budgetId、prePlanApprovalId、mainPlanId），用于弹窗选择器排除"表内已选源"（excludeIds 下发服务端 + excludeKeys 客户端兜底）；不配置表示非选择式子表，不启用排除
+            42、sourceRowKeyField 源数据表主键字段名，可选，默认为id。仅在sourceKeyField已配置时有效，排除键按该字段与源行比对
             说明：
             1、defaultFilterExpr 为数据库sql表达式。注意要使用单个等号“=”。
             2、hideExpression表达式中的变量为当前表单数据的属性名，可以通过$.属性名的方式引用。也可以使用viewStatus属性引用页面编辑状态状态：viewStatus == 0，表示查看状态，viewStatus == 1表示编辑状态。
@@ -1287,6 +1289,8 @@
                 actionColumnWidth CDATA #IMPLIED
                 dataUrlParams CDATA #IMPLIED
                 disabledExpression CDATA #IMPLIED
+                sourceKeyField CDATA #IMPLIED
+                sourceRowKeyField CDATA #IMPLIED
                 title CDATA #IMPLIED>
         <!--
             Dao接口生成描述

@@ -102,6 +102,12 @@ public class VoRequestGenerator extends AbstractVoGenerator {
             requestVoClass.addField(actionType);
             requestVoClass.addImportedType(actionType.getType());
         }
+        //增加excludeIds属性（选择器场景排除已选主键，buildExample 生成 andIdNotIn 过滤）
+        Field excludeIds = getExcludeIds(requestVoClass, introspectedTable);
+        if (excludeIds != null && plugins.voRequestFieldGenerated(excludeIds, requestVoClass, null, introspectedTable)) {
+            requestVoClass.addField(excludeIds);
+            requestVoClass.addImportedType(excludeIds.getType());
+        }
         mappingsInterface.addImportedType(new FullyQualifiedJavaType(requestVoType));
         mappingsInterface.addMethod(addMappingMethod(requestVoClass.getType(), entityType, false));
         return requestVoClass;

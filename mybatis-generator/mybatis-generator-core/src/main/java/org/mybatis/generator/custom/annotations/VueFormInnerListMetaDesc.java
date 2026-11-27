@@ -56,6 +56,14 @@ public class VueFormInnerListMetaDesc extends AbstractAnnotation {
      */
     private String relationKey = "id";
     /**
+     * 选择式主子表：明细行上存放源数据主键的字段名，空表示非选择式子表
+     */
+    private String sourceKeyField;
+    /**
+     * 源数据表主键字段名，默认id
+     */
+    private String sourceRowKeyField = "id";
+    /**
      * 在vue中响应数据的属性名
      */
     private String tagId;
@@ -129,6 +137,8 @@ public class VueFormInnerListMetaDesc extends AbstractAnnotation {
         this.relationField = innerListConfiguration.getRelationField();
         this.sourceListViewClass = innerListConfiguration.getSourceListViewClass();
         this.relationKey = innerListConfiguration.getRelationKey();
+        this.sourceKeyField = innerListConfiguration.getSourceKeyField();
+        this.sourceRowKeyField = innerListConfiguration.getSourceRowKeyField();
         this.tagId = innerListConfiguration.getTagId();
         this.dataField = innerListConfiguration.getDataField();
         this.dataUrl = innerListConfiguration.getDataUrl();
@@ -183,6 +193,12 @@ public class VueFormInnerListMetaDesc extends AbstractAnnotation {
         }
         if (VStringUtil.isNotBlank(relationKey) && !"id".equals(relationKey)) {
             items.add("relationKey = \"" + relationKey + "\"");
+        }
+        if (VStringUtil.isNotBlank(sourceKeyField)) {
+            items.add("sourceKeyField = \"" + sourceKeyField + "\"");
+        }
+        if (VStringUtil.isNotBlank(sourceRowKeyField) && !"id".equals(sourceRowKeyField)) {
+            items.add("sourceRowKeyField = \"" + sourceRowKeyField + "\"");
         }
         if (VStringUtil.isNotBlank(tagId)) {
             items.add("tagId = \"" + tagId + "\"");

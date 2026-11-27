@@ -270,6 +270,24 @@ public abstract class AbstractJavaGenerator extends AbstractGenerator {
     }
 
     /**
+     * 增加excludeIds属性
+     *
+     * @param topLevelClass     类
+     * @param introspectedTable 表对象
+     * @return Field excludeIds 属性
+     */
+    protected Field getExcludeIds(TopLevelClass topLevelClass, AbstractIntrospectedTable introspectedTable) {
+        Field addExcludeIds = getField("excludeIds", FullyQualifiedJavaType.getStringInstance(), "排除主键集合（逗号分隔），选择器场景过滤已选数据", introspectedTable, topLevelClass);
+        new SchemaPropertyDesc(addExcludeIds.getRemark(), "id1,id2").addAnnotationToField(addExcludeIds, topLevelClass);
+        Optional<Field> excludeIds = topLevelClass.getFields().stream().filter(f -> "excludeIds".equals(f.getName())).findFirst();
+        if (excludeIds.isEmpty()) {
+            return addExcludeIds;
+        } else {
+            return null;
+        }
+    }
+
+    /**
      * 增加ignoreDeleteFlag属性
      *
      * @param topLevelClass     类

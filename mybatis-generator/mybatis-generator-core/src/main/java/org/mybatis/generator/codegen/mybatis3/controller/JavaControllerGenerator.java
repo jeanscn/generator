@@ -328,6 +328,15 @@ public class JavaControllerGenerator extends AbstractJavaGenerator {
                 buildExample.addBodyLine("}");
                 buildExample.addBodyLine("}");
             }
+            // excludeIds 通用排除条件：选择式主子表弹窗下发的"表内已选源"主键集合，
+            // 仅 RequestVo 携带该属性；子类 buildExample 重写时与 actionType 条件并存
+            if (introspectedTable.getRules().isGenerateRequestVo() && !introspectedTable.getPrimaryKeyColumns().isEmpty()) {
+                String pkNotInMethod = initializeAndMethodName(introspectedTable.getPrimaryKeyColumns().get(0)) + "NotIn";
+                buildExample.addBodyLine("if (!VStringUtil.isBlank({0}.getExcludeIds())) '{'", paramType.getShortNameFirstLowCase());
+                buildExample.addBodyLine("criteria.{0}(java.util.Arrays.asList({1}.getExcludeIds().split(\",\")));", pkNotInMethod, paramType.getShortNameFirstLowCase());
+                buildExample.addBodyLine("}");
+                conTopClazz.addImportedType(V_STRING_UTIL);
+            }
             for (IntrospectedColumn column : columns) {
                 String getterMethodName = JavaBeansUtil.getGetterMethodName(column.getJavaProperty(), column.getFullyQualifiedJavaType());
                 boolean isBetween = nameFragments.containsKey(column.getActualColumnName()) && "between".equalsIgnoreCase(nameFragments.get(column.getActualColumnName()));

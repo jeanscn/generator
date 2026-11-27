@@ -1682,6 +1682,14 @@ public class MyBatisGeneratorConfigurationParser {
         if (stringHasValue(relationKey)) {
             htmlElementInnerList.setRelationKey(relationKey);
         }
+        String sourceKeyField = attributes.getProperty("sourceKeyField");
+        if (stringHasValue(sourceKeyField)) {
+            htmlElementInnerList.setSourceKeyField(sourceKeyField);
+        }
+        String sourceRowKeyField = attributes.getProperty("sourceRowKeyField");
+        if (stringHasValue(sourceRowKeyField)) {
+            htmlElementInnerList.setSourceRowKeyField(sourceRowKeyField);
+        }
         String tagId = attributes.getProperty("tagId");
         htmlElementInnerList.setTagId(tagId);
         String dataField = attributes.getProperty("dataField");

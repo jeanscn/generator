@@ -23,6 +23,10 @@ public class HtmlElementInnerListConfiguration extends AbstractHtmlElementDescri
     private String relationField;
     private String sourceListViewClass;
     private String relationKey = "id";
+    /** 选择式主子表：明细行上存放源数据主键的字段名，空表示非选择式子表 */
+    private String sourceKeyField;
+    /** 源数据表主键字段名，默认 id */
+    private String sourceRowKeyField = "id";
     private String tagId;
     private String dataField;
     private int span = 24;
