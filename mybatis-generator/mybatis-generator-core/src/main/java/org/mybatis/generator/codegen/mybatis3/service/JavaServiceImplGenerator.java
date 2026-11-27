@@ -483,7 +483,8 @@ public class JavaServiceImplGenerator extends AbstractServiceGenerator {
         if (introspectedTable.getRules().generateDeleteByExample()
                 && (hasMutationCacheTargets()
                 || relationConfigurations.stream().anyMatch(RelationGeneratorConfiguration::isEnableDelete)
-                || javaServiceImplGeneratorConfiguration.getEntityEvent().contains(EntityEventEnum.PRE_DELETE.name()))) {
+                || javaServiceImplGeneratorConfiguration.getEntityEvent().contains(EntityEventEnum.PRE_DELETE.name())
+                || javaServiceImplGeneratorConfiguration.getEntityEvent().contains(EntityEventEnum.DELETED.name()))) {
             AbstractServiceElementGenerator elementGenerator = new DeleteByExampleElement();
             initializeAndExecuteGenerator(elementGenerator, parentElement);
         }

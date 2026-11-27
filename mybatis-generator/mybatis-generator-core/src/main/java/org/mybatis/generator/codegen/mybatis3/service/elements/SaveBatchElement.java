@@ -55,9 +55,23 @@ public class SaveBatchElement extends AbstractServiceElementGenerator {
         } else {
             method.addBodyLine("example.createCriteria().andIdIn(deleteIds);");
         }
-        // 0 匹配按幂等成功处理；真实删除异常由底层抛出并回滚整个事务
+        boolean canSelect = introspectedTable.getRules().generateSelectByExampleWithoutBlobs();
+        if (canSelect) {
+            method.addBodyLine("List<{0}> existing = mapper.selectByExample(example);", entityType.getShortName());
+            method.addBodyLine("if (existing == null) {");
+            method.addBodyLine("throw new IllegalStateException(\"删除前查询未返回记录列表\");");
+            method.addBodyLine("}");
+            method.addBodyLine("if (!existing.isEmpty()) {");
+        }
         method.addBodyLine("ServiceResult<Integer> deleteResult = this.deleteByExample(example);");
+        method.addBodyLine("if (!deleteResult.isSuccess()) {");
+        method.addBodyLine("TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();");
+        method.addBodyLine("return ServiceResult.failure(deleteResult.getCode(), deleteResult.getMessage(), deleteResult.getException());");
+        method.addBodyLine("}");
         method.addBodyLine("affectedRows += deleteResult.getAffectedRows();");
+        if (canSelect) {
+            method.addBodyLine("}");
+        }
         method.addBodyLine("}");
         method.addBodyLine("if (updates != null && !updates.isEmpty()) {");
         method.addBodyLine("ServiceResult<List<{0}>> updateResult = this.updateBatchByPrimaryKey(updates);", entityType.getShortName());

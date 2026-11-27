@@ -1,5 +1,6 @@
 package org.mybatis.generator.codegen.mybatis3;
 
+import com.github.javaparser.StaticJavaParser;
 import org.junit.jupiter.api.Test;
 import org.mybatis.generator.api.GeneratedFile;
 import org.mybatis.generator.api.MyBatisGenerator;
@@ -52,7 +53,9 @@ class SaveBatchGenerationTest {
                 .as("Service实现saveBatch方法")
                 .contains("saveBatch(List<SensitiveCategory> inserts, List<SensitiveCategory> updates, List<String> deleteIds)")
                 .contains("@Transactional")
+                .contains("mapper.selectByExample(example)")
                 .contains("this.deleteByExample(example)")
+                .contains("if (!deleteResult.isSuccess())")
                 .contains("this.updateBatchByPrimaryKey(updates)")
                 .contains("this.insertBatch(inserts)")
                 .contains("setRollbackOnly()")
@@ -81,6 +84,31 @@ class SaveBatchGenerationTest {
         assertThat(categoryService).doesNotContain("saveBatch(");
         String categoryController = content(files, "AbstractSensitiveCategoryController.java");
         assertThat(categoryController).doesNotContain("save-batch");
+    }
+
+    @Test
+    void keepsSaveBatchUsableWhenSelectByExampleSqlIsDisabled() throws Exception {
+        String xml = CasConsumerBaselineTest.consumerSnapshotTestXml()
+                .replaceFirst("domainObjectName=\"SensitiveCategory\" alias=\"sc\"",
+                        "domainObjectName=\"SensitiveCategory\" alias=\"sc\" enableSelectByExample=\"false\"")
+                .replaceFirst("<generateCachePo generate=\"true\" valueColumn=\"name_\"/>",
+                        "<generateCachePo generate=\"false\" valueColumn=\"name_\"/>");
+        String impl = content(generate(xml), "AbstractSensitiveCategoryImpl.java");
+        String batch = StaticJavaParser.parse(impl).getClassByName("AbstractSensitiveCategoryImpl").orElseThrow()
+                .getMethodsByName("saveBatch").get(0).toString();
+        assertThat(batch).doesNotContain("selectByExample")
+                .contains("this.deleteByExample(example)", "if (!deleteResult.isSuccess())");
+    }
+
+    @Test
+    void saveBatchDoesNotCallDisabledPublicSelectEntry() throws Exception {
+        String xml = CasConsumerBaselineTest.consumerSnapshotTestXml()
+                .replaceFirst("(<generateService generate=\"true\" noServiceAnnotation=\"false\" generateUnitTest=\"false\">)",
+                        "$1<disabledMethod signature=\"selectByExample(com.vgosoft.sensitive.entity.example.SensitiveCategoryExample)\" reason=\"禁止公开查询\"/>");
+        String impl = content(generate(xml), "AbstractSensitiveCategoryImpl.java");
+        String batch = StaticJavaParser.parse(impl).getClassByName("AbstractSensitiveCategoryImpl").orElseThrow()
+                .getMethodsByName("saveBatch").get(0).toString();
+        assertThat(batch).contains("mapper.selectByExample(example)").doesNotContain("this.selectByExample(example)");
     }
 
     /**

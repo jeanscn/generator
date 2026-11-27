@@ -44,8 +44,13 @@ public class DeleteByPrimaryKeyElement extends AbstractServiceElementGenerator {
                 .collect(Collectors.toList());
 
         if (!deleteConfigs.isEmpty()) {
-            Mb3GenUtil.addTransactionalAnnotation(parentElement,method,"DEFAULT");
+            if (!containPreDeleteEvent && !containDeletedEvent) {
+                Mb3GenUtil.addTransactionalAnnotation(parentElement,method,"DEFAULT");
+            }
             method.addBodyLine("ServiceResult<{0}> result = this.selectByPrimaryKey({1});", entityType.getShortName(), pks);
+            method.addBodyLine("if (!result.isSuccess()) {");
+            method.addBodyLine("throw new IllegalStateException(\"删除前查询失败：\" + result.getMessage(), result.getException());");
+            method.addBodyLine("}");
             method.addBodyLine("{0} item = result.hasResult() ? result.getResult() : null;", entityType.getShortName());
             method.addBodyLine("if (result.hasResult()) {");
             //增加PRE_DELETE事件发布
@@ -57,6 +62,9 @@ public class DeleteByPrimaryKeyElement extends AbstractServiceElementGenerator {
             method.addBodyLine("{0} {1} = result.getResult();", entityType.getShortName(), entityType.getShortNameFirstLowCase());
             outSubBatchMethodBody(method, "DELETE", entityType.getShortNameFirstLowCase(), parentElement, deleteConfigs, false);
             method.addBodyLine("int affectedRows = mapper.deleteByPrimaryKey({0});", pks);
+            method.addBodyLine("if (affectedRows != 1) {");
+            method.addBodyLine("throw new IllegalStateException(\"删除记录数与预读取数量不一致\");");
+            method.addBodyLine("}");
             method.addBodyLine("if (affectedRows > 0) {");
             //增加DELETED事件发布
             if (containDeletedEvent) {
@@ -69,6 +77,7 @@ public class DeleteByPrimaryKeyElement extends AbstractServiceElementGenerator {
             method.addBodyLine("return ServiceResult.failure(ServiceCodeEnum.FAIL);");
         } else {
             if (containPreDeleteEvent || containDeletedEvent) {
+                parentElement.addImportedType("org.springframework.transaction.interceptor.TransactionAspectSupport");
                 overwriteParentDeleteByPrimaryKey(method , introspectedTable.getDeleteByPrimaryKeyStatementId());
             }else{
                 method.addBodyLine("return super.{0}({1});", introspectedTable.getDeleteByPrimaryKeyStatementId()
@@ -100,15 +109,20 @@ public class DeleteByPrimaryKeyElement extends AbstractServiceElementGenerator {
                 .collect(Collectors.joining(","));
         method.addBodyLine("try {");
         //增加PRE_DELETE事件发布
+        method.addBodyLine("ServiceResult<{0}> result = selectByPrimaryKey({1});",entityType.getShortName(),ids);
+        method.addBodyLine("if (!result.isSuccess()) {");
+        method.addBodyLine("throw new IllegalStateException(\"删除前查询失败：\" + result.getMessage(), result.getException());");
+        method.addBodyLine("}");
+        method.addBodyLine("{0} item = result.hasResult() ? result.getResult() : null;", entityType.getShortName());
         if (this.serviceImplConfiguration.getEntityEvent().contains(EntityEventEnum.PRE_DELETE.name())) {
-            method.addBodyLine("ServiceResult<{0}> result = selectByPrimaryKey({1});",entityType.getShortName(),ids);
-            method.addBodyLine("{0} item = result.hasResult() ? result.getResult() : null;", entityType.getShortName());
-
             method.addBodyLine("if (item != null && publisher != null) {");
             method.addBodyLine("publisher.publishEvent(item, EntityEventEnum.{0});", EntityEventEnum.PRE_DELETE.name());
             method.addBodyLine("}");
         }
         method.addBodyLine("int i = mapper.{0}({1});",methodName,ids);
+        method.addBodyLine("if (i != (item == null ? 0 : 1)) {");
+        method.addBodyLine("throw new IllegalStateException(\"删除记录数与预读取数量不一致\");");
+        method.addBodyLine("}");
         //增加DELETED事件发布
         if (this.serviceImplConfiguration.getEntityEvent().contains(EntityEventEnum.DELETED.name())) {
             method.addBodyLine("if (i > 0 && item != null && publisher != null) {");
@@ -117,6 +131,7 @@ public class DeleteByPrimaryKeyElement extends AbstractServiceElementGenerator {
         }
         method.addBodyLine("return ServiceResult.success(i, i);");
         method.addBodyLine("} catch (Exception e) {");
+        method.addBodyLine("TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();");
         method.addBodyLine("return ServiceResult.failure(ServiceCodeEnum.RUNTIME_ERROR, e.getMessage(), e);");
         method.addBodyLine("}");
     }

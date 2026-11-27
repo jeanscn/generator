@@ -41,6 +41,11 @@ public class DeleteByExampleElement extends AbstractServiceElementGenerator {
                 .filter(RelationGeneratorConfiguration::isEnableDelete)
                 .collect(Collectors.toList());
         deleteByExampleMethod.addBodyLine("ServiceResult<List<{0}>> result = this.selectByExample(example);", entityType.getShortName(), entityType.getShortNameFirstLowCase());
+        if (containPreDeleteEvent || containDeletedEvent || !collect.isEmpty()) {
+            deleteByExampleMethod.addBodyLine("if (!result.isSuccess() || result.getResult() == null) {");
+            deleteByExampleMethod.addBodyLine("throw new IllegalStateException(\"删除前查询失败：\" + result.getMessage(), result.getException());");
+            deleteByExampleMethod.addBodyLine("}");
+        }
         deleteByExampleMethod.addBodyLine("List<{0}> items = result.getResult();", entityType.getShortName());
         if (containPreDeleteEvent) {
             deleteByExampleMethod.addBodyLine("if (items != null && !items.isEmpty() && publisher != null) {");
@@ -48,7 +53,9 @@ public class DeleteByExampleElement extends AbstractServiceElementGenerator {
             deleteByExampleMethod.addBodyLine("}");
         }
         if (!collect.isEmpty()) {
-            Mb3GenUtil.addTransactionalAnnotation(parentElement,deleteByExampleMethod,"DEFAULT");
+            if (!containPreDeleteEvent && !containDeletedEvent) {
+                Mb3GenUtil.addTransactionalAnnotation(parentElement,deleteByExampleMethod,"DEFAULT");
+            }
             deleteByExampleMethod.addBodyLine("if (result.getResult() != null && !result.getResult().isEmpty()) {");
             deleteByExampleMethod.addBodyLine("for ({0} {1} : result.getResult()) '{'", entityType.getShortName(), entityType.getShortNameFirstLowCase());
             outSubBatchMethodBody(deleteByExampleMethod, "DELETE", entityType.getShortNameFirstLowCase(), parentElement, collect, false);
@@ -56,6 +63,11 @@ public class DeleteByExampleElement extends AbstractServiceElementGenerator {
             deleteByExampleMethod.addBodyLine("}");
         }
         deleteByExampleMethod.addBodyLine("int affectedRows = mapper.deleteByExample(example);");
+        if (containPreDeleteEvent || containDeletedEvent || !collect.isEmpty()) {
+            deleteByExampleMethod.addBodyLine("if (affectedRows != items.size()) {");
+            deleteByExampleMethod.addBodyLine("throw new IllegalStateException(\"删除记录数与预读取数量不一致\");");
+            deleteByExampleMethod.addBodyLine("}");
+        }
         deleteByExampleMethod.addBodyLine("if (affectedRows > 0) {");
         if (containDeletedEvent) {
             deleteByExampleMethod.addBodyLine("if (items != null && !items.isEmpty() && publisher != null) {");

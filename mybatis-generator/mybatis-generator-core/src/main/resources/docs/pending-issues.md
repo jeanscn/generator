@@ -3,7 +3,7 @@
 > 所属项目：`generator/mybatis-generator`
 > 模块/范围：`mybatis-generator-core`
 > 规范：[非主线问题登记与后续处理规范](D:\java\idea_projs0\trunk\vgosoft-basic\vgosoft-doc-spec\src\main\resources\docs\deferred-issue-management-standard.md)
-> 更新时间：2026-11-20
+> 更新时间：2026-11-27
 
 ## 1. 问题总览
 
@@ -25,6 +25,7 @@
 | generator-core-ISSUE-0014 | 低 | 测试与基线 | 消费配置精简重构触发 consumerXml 夹具漂移 | 已复现并归因 | 部分处理（夹具固定快照，遗留基线待 ISSUE-0013 授权重录） | — | 2026-11-20 | 敏感词精简重构回归旁路发现 |
 | generator-core-ISSUE-0015 | 中 | 生成逻辑 | 数据库列无默认值时生成 `this.field = ;` 空初始化表达式 | 已复现 | 待处理 | — | 2026-11-20 | 敏感词精简重构 S03 旁路发现 |
 | generator-core-ISSUE-0016 | 低 | 命名一致性 | RequestVo 字段命名 `isHideIds` 与 JSON 属性名不一致 | 已定位根因并修复（2026-11-22） | 已处理（字段改 hideIds + 新增 is 前缀布尔校验器） | — | 2026-11-22 | 隐藏列表任务联调发现 |
+| generator-core-ISSUE-0020 | 中 | 数据一致性 | 条件删除事件预读集合与实际删除集合的并发一致性待确认 | 源码已定位 | 待确认 | — | 2026-11-27 | [主子表动态关系任务书 W04](D:\vscode\tmri-ui4\docs\task\master-detail-dynamic-relation-task.md) |
 
 ## 2. 问题详情
 
@@ -237,3 +238,14 @@
 - 建议后续处理：与负责人确认缺省值口径后同步两侧（测试期望或 `PageNavigatorConfiguration` 默认值）；该用例同文件中 `pageNavigatorMapsConfiguredComponentProperties` 因显式传 width=300/zIndex=80 不受影响。
 - 责任与关联：`mybatis-generator-core` 页面导航生成与测试维护方；关联 commit ca9ebb08「增强锁查询与页面导航生成」引入的默认值调整。
 - 更新与关闭记录：2026-11-26 首次登记，低 / 源码已定位 / 待处理；未修改相关代码与测试。
+
+### generator-core-ISSUE-0020 条件删除事件预读集合与实际删除集合的并发一致性待确认
+
+- 发现来源：2026-11-27 主子表动态关系任务 W04 的删除事务边界评审。
+- 位置与证据：`DeleteByExampleElement.java:43-68` 和 `DeleteByColumnElement.java:55-66` 生成先预读、再按条件删除并比较影响行数的流程；生成器权威说明 §2.1.3 已说明数量相等不证明记录集合相同。
+- 问题现象与触发条件：若数据库隔离和并发写入允许预读后的匹配记录发生等数量替换，事件可能针对预读集合，而实际删除另一集合；行数检查无法识别。尚未进行并发复现，实际数据库隔离、锁及业务写入路径待核实。
+- 影响与分级依据：中。启用删除事件或关联级联且发生上述并发变化时，可能导致关联处理或源状态与删除记录不一致；对相关写操作实施可靠串行可规避，是否已有此保障尚未确认。
+- 与当前任务的关系：需求负责人确认 W04 按业务串行前提验收，强并发方案另行评估；现有隔离事务测试未覆盖该场景，本轮不扩展并发机制。
+- 建议后续处理：核对目标数据库隔离和全部相关写入口，在明确业务一致性要求后评估锁定记录、约束或串行化方案，并以真实生成方法及目标数据库并发测试验证事件集合与删除集合一致。
+- 责任与关联：生成器维护方与消费业务维护方，负责人待指定；关联[主子表动态关系任务书 W04](D:\vscode\tmri-ui4\docs\task\master-detail-dynamic-relation-task.md)。
+- 更新与关闭记录：2026-11-27 首次登记，中 / 源码已定位 / 待确认；仅记录风险，未复现或修复。

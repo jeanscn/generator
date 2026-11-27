@@ -6,6 +6,7 @@ import org.mybatis.generator.api.dom.java.Method;
 import org.mybatis.generator.api.dom.java.TopLevelClass;
 import org.mybatis.generator.codegen.mybatis3.service.AbstractServiceElementGenerator;
 import org.mybatis.generator.config.SelectByColumnGeneratorConfiguration;
+import org.mybatis.generator.internal.util.Mb3GenUtil;
 
 import java.util.stream.Collectors;
 
@@ -49,6 +50,7 @@ public class DeleteByColumnElement extends AbstractServiceElementGenerator {
         Method methodByColumn = serviceMethods.getDeleteByColumnMethod(parentElement, configuration, false);
         methodByColumn.addAnnotation("@Override");
         if (containPreDeleteEvent || containDeletedEvent) {
+            Mb3GenUtil.addTransactionalAnnotation(parentElement, methodByColumn, "DEFAULT");
             methodByColumn.addBodyLine("int ret = 0;");
             methodByColumn.addBodyLine(" List<{0}> items = mapper.{1}({2});",entityType.getShortName(),configuration.getMethodName(),params);
             methodByColumn.addBodyLine("if (!items.isEmpty()) {");
@@ -58,6 +60,9 @@ public class DeleteByColumnElement extends AbstractServiceElementGenerator {
                 methodByColumn.addBodyLine("}");
             }
             methodByColumn.addBodyLine("ret = mapper.{0}({1});",configuration.getDeleteMethodName(),params);
+            methodByColumn.addBodyLine("if (ret != items.size()) {");
+            methodByColumn.addBodyLine("throw new IllegalStateException(\"删除记录数与预读取数量不一致\");");
+            methodByColumn.addBodyLine("}");
             if (containDeletedEvent) {
                 methodByColumn.addBodyLine("if (publisher != null) {");
                 methodByColumn.addBodyLine("publisher.publishEvent(items,EntityEventEnum.{0});",EntityEventEnum.DELETED.name());
