@@ -57,7 +57,9 @@ public class ConfigUtil {
                 || elementDescriptor.getTagType().equals(HtmlElementTagTypeEnum.DATE_TIME.codeName())
                 || elementDescriptor.getTagType().equals(HtmlElementTagTypeEnum.TITLE.codeName())
                 || elementDescriptor.getTagType().equals(HtmlElementTagTypeEnum.NUMBER.codeName())
-                || elementDescriptor.getTagType().equals(HtmlElementTagTypeEnum.COLOR.codeName());
+                || elementDescriptor.getTagType().equals(HtmlElementTagTypeEnum.COLOR.codeName())
+                || elementDescriptor.getTagType().equals(HtmlElementTagTypeEnum.EDITOR.codeName())
+                || elementDescriptor.getTagType().equals(HtmlElementTagTypeEnum.MARKDOWN.codeName());
     }
 
     // 通过HtmlElementDescriptor配置，创建转换属性配置
