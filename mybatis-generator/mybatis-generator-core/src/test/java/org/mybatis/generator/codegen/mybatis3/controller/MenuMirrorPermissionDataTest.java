@@ -15,7 +15,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * 菜单节点在 sys_permission / sys_permission_action 中的镜像数据行形态：
- * 镜像行 id_、parent_id 与菜单一致，name_ 取菜单标题，code_ 置 NULL，sort_ 取菜单序号；
+ * 镜像行 id_、parent_id 与菜单一致，name_ 取菜单标题，code_ 取菜单 name_
+ * （domainObjectName，为空回退 id_），sort_ 取菜单序号；
  * 镜像行存入独立集合，不影响既有模块/权限行的 sort_ 编号与树形
  * （菜单→模块→权限/操作），文件在无权限/操作行时也应随镜像行产出。
  */
@@ -24,22 +25,23 @@ class MenuMirrorPermissionDataTest {
     private static final String MENU_ID = "100000001938947762";
     private static final String PARENT_MENU_ID = "1100000011698652000";
     private static final String MENU_TITLE = "年度预算主数据";
+    private static final String MENU_NAME = "TmriMainBudget";
     private static final int MENU_SORT = 20;
 
     @Test
-    void menuMirrorRowsShareMenuIdAndParentIdWithNullCode() {
+    void menuMirrorRowsShareMenuIdAndParentIdWithMenuNameCode() {
         IntrospectedTableMyBatis3Impl table = fixture();
         Mb3GenUtil.addMenuMirrorPermissionSqlData(table, MENU_ID, PARENT_MENU_ID, MENU_TITLE, MENU_SORT);
 
         assertThat(table.getPermissionMenuDataScriptLines()).containsOnlyKeys(MENU_ID);
         assertThat(table.getPermissionActionMenuDataScriptLines()).containsOnlyKeys(MENU_ID);
-        // sys_permission 镜像行：id_/parent_id 与菜单一致，name_ 取菜单标题，code_ 为 NULL
+        // sys_permission 镜像行：id_/parent_id 与菜单一致，name_ 取菜单标题，code_ 取菜单 name_
         assertThat(table.getPermissionMenuDataScriptLines().get(MENU_ID))
                 .startsWith("INSERT INTO sys_permission")
                 .contains("'" + MENU_ID + "'")
                 .contains("'" + PARENT_MENU_ID + "'")
                 .contains("'" + MENU_TITLE + "'")
-                .contains(", NULL, '" + PARENT_MENU_ID + "',")
+                .contains(", '" + MENU_NAME + "', '" + PARENT_MENU_ID + "',")
                 .contains(", " + MENU_SORT + ",");
         // sys_permission_action 镜像行同形
         assertThat(table.getPermissionActionMenuDataScriptLines().get(MENU_ID))
@@ -47,8 +49,22 @@ class MenuMirrorPermissionDataTest {
                 .contains("'" + MENU_ID + "'")
                 .contains("'" + PARENT_MENU_ID + "'")
                 .contains("'" + MENU_TITLE + "'")
-                .contains(", NULL, '" + PARENT_MENU_ID + "',")
+                .contains(", '" + MENU_NAME + "', '" + PARENT_MENU_ID + "',")
                 .contains(", " + MENU_SORT + ",");
+    }
+
+    @Test
+    void mirrorCodeFallsBackToMenuIdWhenMenuNameBlank() {
+        IntrospectedTableMyBatis3Impl table = fixture();
+        table.getTableConfiguration().setDomainObjectName(null);
+        Mb3GenUtil.addMenuMirrorPermissionSqlData(table, MENU_ID, PARENT_MENU_ID, MENU_TITLE, MENU_SORT);
+
+        assertThat(table.getPermissionMenuDataScriptLines().get(MENU_ID))
+                .contains(", '" + MENU_ID + "', '" + PARENT_MENU_ID + "',")
+                .doesNotContain("NULL");
+        assertThat(table.getPermissionActionMenuDataScriptLines().get(MENU_ID))
+                .contains(", '" + MENU_ID + "', '" + PARENT_MENU_ID + "',")
+                .doesNotContain("NULL");
     }
 
     @Test

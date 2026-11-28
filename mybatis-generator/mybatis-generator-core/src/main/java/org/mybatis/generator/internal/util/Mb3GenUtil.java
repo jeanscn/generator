@@ -472,9 +472,10 @@ public class Mb3GenUtil {
     /**
      * 生成菜单节点在 sys_permission / sys_permission_action 中的镜像数据行。
      * 角色操作/权限配置树的父级与菜单树保持一致：镜像行 id_、parent_id 取菜单
-     * 自身的 id_ 与 parent_id，name_ 取菜单标题，code_ 置 NULL（两表 code_ 均可空），
-     * sort_ 取菜单序号。镜像行存入独立脚本行集合，不影响既有模块/权限行的
-     * sort_ 编号；按菜单 id 去重。
+     * 自身的 id_ 与 parent_id，name_ 取菜单标题，code_ 取菜单 name_（domainObjectName，
+     * 与平台期初数据既有约定一致；菜单名为空时回退 id_，避免 code_ 为空导致权限
+     * 判断异常），sort_ 取菜单序号。镜像行存入独立脚本行集合，不影响既有模块/
+     * 权限行的 sort_ 编号；按菜单 id 去重。
      * @param introspectedTable IntrospectedTable 内省表对象
      * @param menuId 菜单节点 id_
      * @param parentMenuId 菜单 parent_id
@@ -482,11 +483,14 @@ public class Mb3GenUtil {
      * @param sort 菜单 sort_（镜像行 sort_）
      */
     public static void addMenuMirrorPermissionSqlData(AbstractIntrospectedTable introspectedTable, String menuId, String parentMenuId, String title, int sort) {
+        String menuName = introspectedTable.getTableConfiguration().getDomainObjectName();
+        String code = stringHasValue(menuName) ? menuName : menuId;
+
         InsertSqlBuilder permissionBuilder = GenerateSqlTemplate.insertSqlForPermission();
         permissionBuilder.updateStringValues("id_", menuId);
         permissionBuilder.updateStringValues("parent_id", parentMenuId);
         permissionBuilder.updateValues("sort_", String.valueOf(sort));
-        permissionBuilder.updateValues("code_", "NULL");
+        permissionBuilder.updateStringValues("code_", code);
         permissionBuilder.updateStringValues("name_", title);
         permissionBuilder.updateStringValues("created_id", GlobalConstant.DEFAULT_SYSTEM_ADMIN_ID);
         permissionBuilder.updateStringValues("modified_id", GlobalConstant.DEFAULT_SYSTEM_ADMIN_ID);
@@ -496,7 +500,7 @@ public class Mb3GenUtil {
         actionBuilder.updateStringValues("id_", menuId);
         actionBuilder.updateStringValues("parent_id", parentMenuId);
         actionBuilder.updateValues("sort_", String.valueOf(sort));
-        actionBuilder.updateValues("code_", "NULL");
+        actionBuilder.updateStringValues("code_", code);
         actionBuilder.updateStringValues("name_", title);
         actionBuilder.updateStringValues("created_id", GlobalConstant.DEFAULT_SYSTEM_ADMIN_ID);
         actionBuilder.updateStringValues("modified_id", GlobalConstant.DEFAULT_SYSTEM_ADMIN_ID);
