@@ -46,6 +46,10 @@ public class VoViewGenerator extends AbstractVoGenerator {
                 field.setVisibility(JavaVisibility.PRIVATE);
                 field.setRemark(voColumn.getRemarks(true));
                 if (plugins.voViewFieldGenerated(field, viewVoClass, voColumn, introspectedTable)) {
+                    if (isBinaryColumn(voColumn)) {
+                        field.addAnnotation("@JsonIgnore");
+                        viewVoClass.addImportedType("com.fasterxml.jackson.annotation.JsonIgnore");
+                    }
                     viewVoClass.addField(field);
                     viewVoClass.addImportedType(voColumn.getFullyQualifiedJavaType());
                 }

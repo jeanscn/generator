@@ -51,6 +51,10 @@ public class VoModelGenerator extends AbstractVoGenerator {
             if (!isAbstractVoColumn(introspectedColumn)) {
                 Field field = getJavaBeansField(introspectedColumn, context, introspectedTable);
                 if (plugins.voModelFieldGenerated(field, voClass, introspectedColumn, introspectedTable)) {
+                    if (isBinaryColumn(introspectedColumn)) {
+                        field.addAnnotation("@JsonIgnore");
+                        voClass.addImportedType("com.fasterxml.jackson.annotation.JsonIgnore");
+                    }
                     voClass.addField(field);
                     voClass.addImportedType(field.getType());
                 }

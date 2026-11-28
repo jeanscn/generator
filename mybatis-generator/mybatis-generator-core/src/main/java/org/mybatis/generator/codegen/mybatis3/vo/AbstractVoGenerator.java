@@ -103,6 +103,24 @@ public abstract class AbstractVoGenerator extends AbstractJavaGenerator {
         return schemaDesc;
     }
 
+    /** 判断 VO 字段是否为二进制内容，应避免序列化为 base64 响应文本。 */
+    protected static boolean isBinaryColumn(IntrospectedColumn column) {
+        if (column == null) {
+            return false;
+        }
+        if (column.getFullyQualifiedJavaType() != null
+                && "byte[]".equals(column.getFullyQualifiedJavaType().getFullyQualifiedName())) {
+            return true;
+        }
+        return switch (column.getJdbcType()) {
+            case java.sql.Types.BINARY,
+                 java.sql.Types.VARBINARY,
+                 java.sql.Types.LONGVARBINARY,
+                 java.sql.Types.BLOB -> true;
+            default -> false;
+        };
+    }
+
     protected boolean isAbstractVoColumn(IntrospectedColumn introspectedColumn) {
         return voGenService.getAbstractVoColumns()
                 .stream()
