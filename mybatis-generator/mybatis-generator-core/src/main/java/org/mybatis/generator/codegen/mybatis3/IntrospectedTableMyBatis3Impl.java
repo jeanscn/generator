@@ -410,7 +410,7 @@ public class IntrospectedTableMyBatis3Impl extends AbstractIntrospectedTable {
     @Override
     public List<GeneratedSqlSchemaFile> getGeneratedPermissionSqlDataFiles() {
         List<GeneratedSqlSchemaFile> answer = new ArrayList<>();
-        if (this.getPermissionDataScriptLines().isEmpty()) {
+        if (this.getPermissionDataScriptLines().isEmpty() && this.getPermissionMenuDataScriptLines().isEmpty()) {
             return answer;
         }
         String fileName = "data-permission-" + this.getTableConfiguration().getTableName().toLowerCase() + ".sql";
@@ -427,7 +427,7 @@ public class IntrospectedTableMyBatis3Impl extends AbstractIntrospectedTable {
     @Override
     public List<GeneratedSqlSchemaFile> getGeneratedPermissionActionSqlDataFiles() {
         List<GeneratedSqlSchemaFile> answer = new ArrayList<>();
-        if (this.getPermissionActionDataScriptLines().isEmpty()) {
+        if (this.getPermissionActionDataScriptLines().isEmpty() && this.getPermissionActionMenuDataScriptLines().isEmpty()) {
             return answer;
         }
         String fileName = "data-permission-action-" + this.getTableConfiguration().getTableName().toLowerCase() + ".sql";

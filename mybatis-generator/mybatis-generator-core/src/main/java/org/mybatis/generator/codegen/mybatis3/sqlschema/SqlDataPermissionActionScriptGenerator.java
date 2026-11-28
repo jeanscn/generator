@@ -26,6 +26,10 @@ public class SqlDataPermissionActionScriptGenerator extends AbstractSqlScriptGen
 
     @Override
     public String getSqlScript() {
+        //菜单镜像行先行输出，保持 菜单→模块→操作 的阅读顺序
+        if (!introspectedTable.getPermissionActionMenuDataScriptLines().isEmpty()) {
+            lines.addAll(introspectedTable.getPermissionActionMenuDataScriptLines().values());
+        }
         if (!introspectedTable.getPermissionActionDataScriptLines().isEmpty()) {
             lines.addAll(introspectedTable.getPermissionActionDataScriptLines().values());
         }

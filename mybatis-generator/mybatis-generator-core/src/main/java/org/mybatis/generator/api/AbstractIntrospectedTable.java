@@ -122,6 +122,18 @@ public abstract class AbstractIntrospectedTable {
 
     protected Map<String, String> permissionActionDataScriptLines = new HashMap<>();
 
+    /**
+     * 菜单节点在 sys_permission 中的镜像数据行（id_/parent_id 与菜单一致），
+     * 使角色权限配置树的父级结构与菜单树保持一致；按菜单 id 去重。
+     */
+    protected Map<String, String> permissionMenuDataScriptLines = new LinkedHashMap<>();
+
+    /**
+     * 菜单节点在 sys_permission_action 中的镜像数据行（id_/parent_id 与菜单一致），
+     * 使角色操作配置树的父级结构与菜单树保持一致；按菜单 id 去重。
+     */
+    protected Map<String, String> permissionActionMenuDataScriptLines = new LinkedHashMap<>();
+
     protected Map<String, List<String>> topLevelClassExampleFields = new HashMap<>();
 
     /**
@@ -1192,6 +1204,14 @@ public abstract class AbstractIntrospectedTable {
 
     public void addPermissionActionDataScriptLines(String id, String permissionActionDataScriptLine) {
         this.permissionActionDataScriptLines.put(id, permissionActionDataScriptLine);
+    }
+
+    public void addPermissionMenuDataScriptLines(String id, String permissionMenuDataScriptLine) {
+        this.permissionMenuDataScriptLines.put(id, permissionMenuDataScriptLine);
+    }
+
+    public void addPermissionActionMenuDataScriptLines(String id, String permissionActionMenuDataScriptLine) {
+        this.permissionActionMenuDataScriptLines.put(id, permissionActionMenuDataScriptLine);
     }
 
     private String propertyRegistryDefaultValue(String propertyRegistry) {

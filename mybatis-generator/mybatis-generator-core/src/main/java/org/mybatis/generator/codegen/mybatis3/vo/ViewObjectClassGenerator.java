@@ -222,6 +222,8 @@ public class ViewObjectClassGenerator extends AbstractJavaGenerator {
                             sqlBuilder.updateValues("enable_shortcut", "true");
                         }
                         introspectedTable.getContext().addSysMenuDataScriptLines(id, sqlBuilder.toSql() + ";");
+                        //菜单节点同步生成权限与操作镜像数据行，角色配置树父级结构与菜单树一致
+                        Mb3GenUtil.addMenuMirrorPermissionSqlData(introspectedTable, id, parentMenuId, title, sort);
                     }
                 }
 
