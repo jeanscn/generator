@@ -2175,6 +2175,14 @@ public class MyBatisGeneratorConfigurationParser {
         if (stringHasValue(dataUrlParams)) {
             htmlElementDescriptor.setDataUrlParams(dataUrlParams);
         }
+        String sourceKeyField = attributes.getProperty("sourceKeyField");
+        if (stringHasValue(sourceKeyField)) {
+            htmlElementDescriptor.setSourceKeyField(sourceKeyField);
+        }
+        String sourceRowKeyField = attributes.getProperty("sourceRowKeyField");
+        if (stringHasValue(sourceRowKeyField)) {
+            htmlElementDescriptor.setSourceRowKeyField(sourceRowKeyField);
+        }
         String watchFields = attributes.getProperty("watchFields");
         if (stringHasValue(watchFields)) {
             htmlElementDescriptor.setWatchFields(splitToSet(watchFields));

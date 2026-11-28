@@ -1020,6 +1020,8 @@
             16、renderHref 是否在只读模式下渲染为超级链接，默认为false；
             17、hrefDataKeyField 超级链接获取数据的key属性名，当前渲染字段的值不是key值时，需要指定该字段名，其值为要访问的链接数据的唯一标识，当renderHref为true时有效；
             18、tips 提示信息，用于指定组件进一步说明，显示在label后的tip信息。
+            19、sourceKeyField 行内表格选择器排除"表内已选源"声明，可选。指定后声明本列选择回写时行内存放源数据主键的字段名（如budgetId、prePlanApprovalId、mainPlanId），行内弹层按该字段从宿主表收集其他行已占源并排除（excludeIds 下发服务端 + excludeKeys 客户端兜底，当前行已占源保持可选）；不配置表示非独占源选择列，不启用排除
+            20、sourceRowKeyField 源数据表主键字段名，可选，默认为id。仅在sourceKeyField已配置时有效，排除键按该字段与源行比对
             说明：
             1、defaultFilterExpr 为数据库sql表达式。注意要使用单个等号“=”。
             2、hideExpression表达式中的变量为当前表单数据的属性名，可以通过$.属性名的方式引用。也可以使用viewStatus属性引用页面编辑状态状态：viewStatus == 0，表示查看状态，viewStatus == 1表示编辑状态。
@@ -1044,6 +1046,8 @@
                 disabledExpression CDATA #IMPLIED
                 renderHref (false|true) #IMPLIED
                 hrefDataKeyField CDATA #IMPLIED
+                sourceKeyField CDATA #IMPLIED
+                sourceRowKeyField CDATA #IMPLIED
                 tips CDATA #IMPLIED>
 
         <!--

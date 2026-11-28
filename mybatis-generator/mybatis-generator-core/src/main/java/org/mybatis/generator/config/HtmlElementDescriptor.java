@@ -37,6 +37,13 @@ public class HtmlElementDescriptor  extends AbstractHtmlElementDescriptor{
 
     private String applyPropertyKey;
 
+    //行内表格选择器排除"表内已选源"声明：本列选择回写时行内存放源数据主键的字段名（如budgetId、prePlanApprovalId、mainPlanId），
+    // 未配置表示非独占源选择列，不启用排除
+    private String sourceKeyField;
+
+    //源数据表主键字段名，仅在sourceKeyField已配置时有效，排除键按该字段与源行比对
+    private String sourceRowKeyField = "id";
+
     private List<String> verify = new ArrayList<>();
 
     private String enumClassName;

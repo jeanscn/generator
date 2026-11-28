@@ -117,6 +117,14 @@ public class VueFormItemMetaDesc extends AbstractAnnotation {
 
     private String listKey = "";
     private String sourceListViewClass = "";
+    /**
+     * 行内表格选择器排除"表内已选源"声明：行内存放源数据主键的字段名
+     */
+    private String sourceKeyField = "";
+    /**
+     * 源数据表主键字段名，仅在sourceKeyField已配置时有效
+     */
+    private String sourceRowKeyField = "id";
     private String parentFormKey = "";
 
     private String designIdField = "";
@@ -277,6 +285,12 @@ public class VueFormItemMetaDesc extends AbstractAnnotation {
         }
         if (VStringUtil.isNotBlank(this.getSourceListViewClass())) {
             items.add(VStringUtil.format("sourceListViewClass = \"{0}\"", this.getSourceListViewClass()));
+        }
+        if (VStringUtil.isNotBlank(this.getSourceKeyField())) {
+            items.add(VStringUtil.format("sourceKeyField = \"{0}\"", this.getSourceKeyField()));
+        }
+        if (VStringUtil.isNotBlank(this.getSourceRowKeyField()) && !"id".equals(this.getSourceRowKeyField())) {
+            items.add(VStringUtil.format("sourceRowKeyField = \"{0}\"", this.getSourceRowKeyField()));
         }
         if (VStringUtil.isNotBlank(this.getParentFormKey())) {
             items.add(VStringUtil.format("parentFormKey = \"{0}\"", this.getParentFormKey()));

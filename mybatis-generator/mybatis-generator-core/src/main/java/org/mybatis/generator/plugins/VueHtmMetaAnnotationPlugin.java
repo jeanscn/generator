@@ -269,6 +269,12 @@ public class VueHtmMetaAnnotationPlugin extends PluginAdapter {
                 if (VStringUtil.stringHasValue(elementDescriptor.getDataUrlParams())) {
                     vueFormItemMetaDesc.setDataUrlParams(elementDescriptor.getDataUrlParams());
                 }
+                if (VStringUtil.stringHasValue(elementDescriptor.getSourceKeyField())) {
+                    vueFormItemMetaDesc.setSourceKeyField(elementDescriptor.getSourceKeyField());
+                }
+                if (VStringUtil.stringHasValue(elementDescriptor.getSourceRowKeyField())) {
+                    vueFormItemMetaDesc.setSourceRowKeyField(elementDescriptor.getSourceRowKeyField());
+                }
                 if (elementDescriptor.isRenderHref()) {
                     vueFormItemMetaDesc.setRenderHref(true);
                 }
