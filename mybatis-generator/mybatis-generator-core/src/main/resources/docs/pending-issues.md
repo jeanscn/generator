@@ -3,7 +3,7 @@
 > 所属项目：`generator/mybatis-generator`
 > 模块/范围：`mybatis-generator-core`
 > 规范：[非主线问题登记与后续处理规范](D:\java\idea_projs0\trunk\vgosoft-basic\vgosoft-doc-spec\src\main\resources\docs\deferred-issue-management-standard.md)
-> 更新时间：2026-11-27
+> 更新时间：2026-11-30
 
 ## 1. 问题总览
 
@@ -27,6 +27,7 @@
 | generator-core-ISSUE-0016 | 低 | 命名一致性 | RequestVo 字段命名 `isHideIds` 与 JSON 属性名不一致 | 已定位根因并修复（2026-11-22） | 已处理（字段改 hideIds + 新增 is 前缀布尔校验器） | — | 2026-11-22 | 隐藏列表任务联调发现 |
 | generator-core-ISSUE-0020 | 中 | 数据一致性 | 条件删除事件预读集合与实际删除集合的并发一致性待确认 | 源码已定位 | 待确认 | — | 2026-11-27 | [主子表动态关系任务书 W04](D:\vscode\tmri-ui4\docs\task\master-detail-dynamic-relation-task.md) |
 | generator-core-ISSUE-0021 | 低 | 测试与基线 | 全量测试中 SaveBatch 白名单断言与无版本逻辑删除布局校验既有失败 | 已复现 | 待处理 | — | 2026-11-30 | [页面导航器生成任务书 §6](task/page-navigator-generation-task.md) |
+| generator-core-ISSUE-0022 | 低 | 数据一致性 | `onlyTables` 限定生成会截断模块聚合初始化 SQL 并改写权限排序 | 已复现 | 待处理 | — | 2026-11-30 | [vgosoft-flowable 外出授权任务书 T15](D:\java\idea_projs0\trunk\vgosoft-basic\vgosoft-flowable\src\main\resources\docs\task\delegate-authorization-implementation-task.md) |
 
 ## 2. 问题详情
 
@@ -260,4 +261,15 @@
 - 与当前任务的关系：与页面导航改动无关，本轮只登记，不修改测试或生成逻辑。
 - 建议后续处理：核对 SaveBatch 断言的过滤集合是否随消费配置漂移；排查 `requiredColumns`/`elementRequired` 对无 `version_` 列表的注入来源，确认后修正生成逻辑或测试夹具。
 - 责任与关联：`mybatis-generator-core` 测试与生成维护方，负责人待指定。
+- 更新与关闭记录：2026-11-30 首次登记，低 / 已复现 / 待处理；未修改。
+
+### generator-core-ISSUE-0022 `onlyTables` 限定生成会截断模块聚合初始化 SQL 并改写权限排序
+
+- 发现来源：2026-11-30，vgosoft-flowable 外出授权 T15 以 `onlyTables="wf_delegate_tasks"` 运行 `mvn mybatis-generator:generate`。
+- 位置与证据：模块聚合文件 `db\init\data-menu-workflow.sql`、`data-module-workflow.sql` 被重写为只含该表的内容；`data-permission[-action]-wf_delegate_tasks.sql` 的 sort 由 50 变为 20（按限定集合重新编号）。
+- 问题现象与触发条件：只要设置 `onlyTables`，聚合类产物按限定后的表集合整体重写，而非仅更新命中表的片段。
+- 影响与分级依据：低。可通过 `svn revert`/手工恢复规避；未察觉时提交会丢失其他表的菜单/模块初始化数据。
+- 与当前任务的关系：非主线问题，本轮已在消费仓恢复相关文件，未修改生成器。
+- 建议后续处理：限定生成时聚合产物跳过或按表片段合并，排序沿用全量口径；或在文档中注明限定生成后需恢复聚合文件。
+- 责任与关联：`mybatis-generator-core` 初始化 SQL 生成维护方，负责人待指定。
 - 更新与关闭记录：2026-11-30 首次登记，低 / 已复现 / 待处理；未修改。
