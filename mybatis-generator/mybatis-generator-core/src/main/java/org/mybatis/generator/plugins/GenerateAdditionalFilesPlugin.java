@@ -3,6 +3,7 @@ package org.mybatis.generator.plugins;
 import org.mybatis.generator.api.GeneratedFile;
 import org.mybatis.generator.api.PluginAdapter;
 import org.mybatis.generator.codegen.mybatis3.sqlschema.GeneratedSqlSchemaFile;
+import org.mybatis.generator.codegen.mybatis3.sqlschema.SqlDataPermissionRootScriptGenerator;
 import org.mybatis.generator.codegen.mybatis3.sqlschema.SqlDataSysMenuScriptGenerator;
 import org.mybatis.generator.codegen.mybatis3.sqlschema.SqlDataSysModuleScriptGenerator;
 import org.mybatis.generator.codegen.mybatis3.sqlschema.SqlDataWfProcTypeScriptGenerator;
@@ -54,6 +55,26 @@ public class GenerateAdditionalFilesPlugin extends PluginAdapter {
                     null,
                     new SqlDataSysModuleScriptGenerator(this.context, currentDialect));
             answer.add(generatedModuleDataFile);
+        }
+
+        //permission module root data（无菜单归属模块的根节点，归入目录菜单体系，按 moduleKeyword 去重产出一次）
+        if (!this.context.getPermissionRootDataScriptLines().isEmpty()) {
+            answer.add(new GeneratedSqlSchemaFile(context.getPermissionRootDataFileName(),
+                    "init",
+                    "src/main/resources/sql",
+                    null,
+                    new SqlDataPermissionRootScriptGenerator(this.context, currentDialect,
+                            this.context.getPermissionRootDataScriptLines(), "Permission")));
+        }
+
+        //permission action module root data
+        if (!this.context.getPermissionActionRootDataScriptLines().isEmpty()) {
+            answer.add(new GeneratedSqlSchemaFile(context.getPermissionActionRootDataFileName(),
+                    "init",
+                    "src/main/resources/sql",
+                    null,
+                    new SqlDataPermissionRootScriptGenerator(this.context, currentDialect,
+                            this.context.getPermissionActionRootDataScriptLines(), "Permission Action")));
         }
 
         //WF ProcType data

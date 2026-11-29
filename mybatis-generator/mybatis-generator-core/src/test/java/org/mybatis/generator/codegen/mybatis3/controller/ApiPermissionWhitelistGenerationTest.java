@@ -40,8 +40,13 @@ class ApiPermissionWhitelistGenerationTest {
         assertThat(table.getPermissionDataScriptLines().values())
                 .anyMatch(sql -> sql.contains(unionCode) && sql.contains("添加角色关联"))
                 .anyMatch(sql -> sql.contains(splitCode) && sql.contains("删除角色关联"));
-        // 未配置 parentMenuId：按 module→bean→action 逐级产出，module 行 parent_id 为 '0'
-        assertThat(table.getPermissionDataScriptLines().values()).hasSize(4);
+        // 未配置 parentMenuId：按 module→bean→action 逐级产出；moduleKeyword 根节点
+        // 归 context 级集合（parent_id='0'，全 context 仅产一次），逐表集合不含根行
+        assertThat(table.getPermissionDataScriptLines().values()).hasSize(3);
+        assertThat(table.getContext().getPermissionRootDataScriptLines().values())
+                .anySatisfy(sql -> assertThat(sql)
+                        .contains("'system'")
+                        .contains("'0'"));
     }
 
     @Test

@@ -188,18 +188,33 @@ public class ViewObjectClassGenerator extends AbstractJavaGenerator {
             generated = true;
             TopLevelClass viewVoClass = new VoViewGenerator(introspectedTable, "project", progressCallback, warnings, mappingsInterface).generate();
             //添加生成viewVo到生成列表及菜单项
+            VoViewGeneratorConfiguration viewConfiguration = voGeneratorConfiguration.getVoViewConfiguration();
+            String parentMenuId = Optional.ofNullable(viewConfiguration.getParentMenuId())
+                    .orElse(context.getParentMenuId());
+            boolean menuModelled = stringHasValue(parentMenuId) && context.isUpdateMenuData()
+                    && introspectedTable.getTableConfiguration().isModules();
+            String viewMenuId = null;
+            String menuTitle = null;
+            int menuSort = 0;
+            if (menuModelled) {
+                //视图菜单节点是确定性模型节点：镜像行与模块挂接点不随本次是否产出菜单行变化，
+                //保证重复生成时权限/操作树挂接位置稳定
+                viewMenuId = Mb3GenUtil.getDefaultViewId(introspectedTable);
+                introspectedTable.setViewMenuId(viewMenuId);
+                menuSort = (context.getSysMenuDataScriptLines().size()+2) * 10;
+                menuTitle = viewConfiguration.getTitle() != null ? viewConfiguration.getTitle() : introspectedTable.getRemarks(true);
+                //菜单节点同步生成权限与操作镜像数据行，角色配置树父级结构与菜单树一致
+                Mb3GenUtil.addMenuMirrorPermissionSqlData(introspectedTable, viewMenuId, parentMenuId, menuTitle, menuSort);
+            }
             boolean genViewVo = introspectedTable.getRules().isForceGenerateScalableElement(ScalableElementEnum.viewVo.name()) || fileNotExist(viewVoClass.getType().getShortName());
             if (genViewVo) {
-                VoViewGeneratorConfiguration viewConfiguration = voGeneratorConfiguration.getVoViewConfiguration();
                 if (context.getPlugins().voModelViewClassGenerated(viewVoClass, introspectedTable)) {
                     answer.add(viewVoClass);
                     //添加菜单项
-                    String parentMenuId = Optional.ofNullable(viewConfiguration.getParentMenuId())
-                            .orElse(context.getParentMenuId());
-                    if (stringHasValue(parentMenuId) && context.isUpdateMenuData() && introspectedTable.getTableConfiguration().isModules()) {
-                        int sort = (context.getSysMenuDataScriptLines().size()+2) * 10;
-                        String id = Mb3GenUtil.getDefaultViewId(introspectedTable);
-                        String title = viewConfiguration.getTitle() != null ? viewConfiguration.getTitle() : introspectedTable.getRemarks(true);
+                    if (menuModelled) {
+                        int sort = menuSort;
+                        String id = viewMenuId;
+                        String title = menuTitle;
                         InsertSqlBuilder sqlBuilder = GenerateSqlTemplate.insertSqlForMenu();
                         sqlBuilder.updateStringValues("id_", id);
                         sqlBuilder.updateStringValues("name_", introspectedTable.getTableConfiguration().getDomainObjectName());
@@ -222,8 +237,6 @@ public class ViewObjectClassGenerator extends AbstractJavaGenerator {
                             sqlBuilder.updateValues("enable_shortcut", "true");
                         }
                         introspectedTable.getContext().addSysMenuDataScriptLines(id, sqlBuilder.toSql() + ";");
-                        //菜单节点同步生成权限与操作镜像数据行，角色配置树父级结构与菜单树一致
-                        Mb3GenUtil.addMenuMirrorPermissionSqlData(introspectedTable, id, parentMenuId, title, sort);
                     }
                 }
 

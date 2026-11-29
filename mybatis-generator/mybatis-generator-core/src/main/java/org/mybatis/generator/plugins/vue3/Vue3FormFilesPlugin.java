@@ -101,8 +101,9 @@ public class Vue3FormFilesPlugin extends PluginAdapter {
         // 表注释
         String tableRemark = introspectedTable.getRemarks(true);
         freeMakerContext.put("tableRemark", tableRemark);
-        // 权限关键字（表级模块权限节点 id，前端按 parent_id 拉取该模块按钮动作）
-        freeMakerContext.put("permissionKey", Mb3GenUtil.getPermissionModuleId(introspectedTable));
+        // 权限关键字（本表操作权限叶子的父节点 id：菜单挂接表取视图菜单 id，
+        // 无视图菜单回退表级模块节点 id；前端按 parent_id 拉取该节点按钮动作）
+        freeMakerContext.put("permissionKey", Mb3GenUtil.getPermissionKey(introspectedTable));
         freeMakerContext.put("isHideAction", introspectedTable.getRules().isGenerateHideListBin());
         // 列渲染
         Map<String, String> columnRenderFunMap = Mb3GenUtil.getColumnRenderFunMap(introspectedTable);

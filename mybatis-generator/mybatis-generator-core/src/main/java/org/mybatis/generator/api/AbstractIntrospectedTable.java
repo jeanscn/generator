@@ -134,6 +134,13 @@ public abstract class AbstractIntrospectedTable {
      */
     protected Map<String, String> permissionActionMenuDataScriptLines = new LinkedHashMap<>();
 
+    /**
+     * 本表视图菜单节点 id（生成视图菜单行时记录，确定性取 getDefaultViewId）。
+     * sys_permission/sys_permission_action 的表级模块行优先挂到该节点下，
+     * 形成 menu→module(表级)→leaf 嵌套；无视图菜单时回退 parentMenuId。
+     */
+    protected String viewMenuId;
+
     protected Map<String, List<String>> topLevelClassExampleFields = new HashMap<>();
 
     /**

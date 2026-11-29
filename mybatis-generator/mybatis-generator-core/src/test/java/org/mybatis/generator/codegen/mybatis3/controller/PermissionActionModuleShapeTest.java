@@ -15,10 +15,11 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * 按钮级 data-permission-action-*.sql 的表级模块节点形态：
- * 首级行与接口权限共用同一 module:bean 标识（同 code/name/id），parent_id 直挂菜单；
+ * 按钮级 data-permission-action-*.sql 的表级模块节点形态（无视图菜单路径）：
+ * 首级行与接口权限共用同一 module:bean 标识（同 code/name/id），parent_id 直挂目录菜单；
  * 按钮叶子 code 保持 bean:button 不变，parent_id 指向表级模块节点 id；
- * 生成 Vue 的 permissionKey 与该模块节点 id 一致。
+ * 有视图菜单时模块行不产出、操作叶直挂视图菜单（见 MenuMirrorPermissionDataTest）；
+ * 生成 Vue 的 permissionKey 无视图菜单时回退该模块节点 id。
  */
 class PermissionActionModuleShapeTest {
 
@@ -48,8 +49,8 @@ class PermissionActionModuleShapeTest {
                 .anySatisfy(sql -> assertThat(sql).contains("'sysmenuimpl:view-row-view'"))
                 .anySatisfy(sql -> assertThat(sql).contains("'sysmenuimpl:top-refresh'"))
                 .allSatisfy(sql -> assertThat(sql).contains("'" + moduleRowId + "'"));
-        // 前端 permissionKey 取同一表级模块节点 id
-        assertThat(Mb3GenUtil.getPermissionModuleId(table)).isEqualTo(moduleRowId);
+        // 前端 permissionKey 无视图菜单时回退表级模块节点 id
+        assertThat(Mb3GenUtil.getPermissionKey(table)).isEqualTo(moduleRowId);
     }
 
     private static IntrospectedTableMyBatis3Impl fixture() {

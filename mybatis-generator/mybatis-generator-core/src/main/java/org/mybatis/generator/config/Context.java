@@ -25,25 +25,16 @@ import static org.mybatis.generator.internal.util.messages.Messages.getString;
  *
  */
 public class Context extends PropertyHolder {
+    /**
+     * -- GETTER --
+     *  指示内省后是否允许按根实体注解同步数据库结构。
+     * -- SETTER --
+     *  设置根实体结构同步许可，不改变元数据内省或生成模型的继承关系。
+     *
+     */
+    @Setter
+    @Getter
     private boolean rootClassSchemaSynchronizationEnabled = true;
-
-    /**
-     * 指示内省后是否允许按根实体注解同步数据库结构。
-     *
-     * @return 默认开启；隔离元数据生成可通过程序接口显式关闭
-     */
-    public boolean isRootClassSchemaSynchronizationEnabled() {
-        return rootClassSchemaSynchronizationEnabled;
-    }
-
-    /**
-     * 设置根实体结构同步许可，不改变元数据内省或生成模型的继承关系。
-     *
-     * @param enabled 是否允许执行根实体结构同步
-     */
-    public void setRootClassSchemaSynchronizationEnabled(boolean enabled) {
-        rootClassSchemaSynchronizationEnabled = enabled;
-    }
 
     @Setter
     @Getter
@@ -170,8 +161,12 @@ public class Context extends PropertyHolder {
 
     private HtmlFormatter htmlFormatter;
 
+    @Getter
+    @Setter
     private boolean isJava8Targeted = true;
 
+    @Setter
+    @Getter
     private boolean isSqlServe;
 
     @Setter
@@ -194,13 +189,23 @@ public class Context extends PropertyHolder {
     @Getter
     protected Map<String, String> wfProcTypeDataScriptLines = new LinkedHashMap<>();
 
+    /**
+     * sys_permission 模块根节点脚本行（moduleKeyword 顶层节点，parent_id='0'）。
+     * 无菜单归属的表的表级模块行统一挂到该根节点；按根节点 id 去重，全 context
+     * 仅产出一次，避免逐表文件重复插入同 id 行。
+     */
+    @Getter
+    protected Map<String, String> permissionRootDataScriptLines = new LinkedHashMap<>();
+
+    /**
+     * sys_permission_action 模块根节点脚本行，语义同 permissionRootDataScriptLines。
+     */
+    @Getter
+    protected Map<String, String> permissionActionRootDataScriptLines = new LinkedHashMap<>();
+
     public Context(ModelType defaultModelType) {
         super();
-        if (defaultModelType == null) {
-            this.defaultModelType = ModelType.CONDITIONAL;
-        } else {
-            this.defaultModelType = defaultModelType;
-        }
+        this.defaultModelType = Objects.requireNonNullElse(defaultModelType, ModelType.CONDITIONAL);
         tableConfigurations = new ArrayList<>();
         pluginConfigurations = new ArrayList<>();
         reusableElementsConfiguration = new ReusableElementsConfiguration();
@@ -586,22 +591,6 @@ public class Context extends PropertyHolder {
                 && autoDelimitKeywords;
     }
 
-    public boolean isJava8Targeted() {
-        return isJava8Targeted;
-    }
-
-    public void setJava8Targeted(boolean isJava8Targeted) {
-        this.isJava8Targeted = isJava8Targeted;
-    }
-
-    public boolean isSqlServe() {
-        return isSqlServe;
-    }
-
-    public void setSqlServe(boolean sqlServe) {
-        isSqlServe = sqlServe;
-    }
-
     public boolean getAnyPropertyBoolean(String propertyName, String defaultVale, PropertyHolder... propertyHolder) {
         return Boolean.parseBoolean(getAnyPropertyValue(propertyName, defaultVale, propertyHolder));
     }
@@ -630,6 +619,22 @@ public class Context extends PropertyHolder {
 
     public void addWfProcTypeDataScriptLines(String id,String wfProcTypeDataScriptLine) {
         this.wfProcTypeDataScriptLines.put(id, wfProcTypeDataScriptLine);
+    }
+
+    public void addPermissionRootDataScriptLines(String id, String permissionRootDataScriptLine) {
+        this.permissionRootDataScriptLines.putIfAbsent(id, permissionRootDataScriptLine);
+    }
+
+    public void addPermissionActionRootDataScriptLines(String id, String permissionActionRootDataScriptLine) {
+        this.permissionActionRootDataScriptLines.putIfAbsent(id, permissionActionRootDataScriptLine);
+    }
+
+    public String getPermissionRootDataFileName() {
+        return "data-permission-root-" + this.getModuleKeyword().toLowerCase() + ".sql";
+    }
+
+    public String getPermissionActionRootDataFileName() {
+        return "data-permission-action-root-" + this.getModuleKeyword().toLowerCase() + ".sql";
     }
 
     public String getModuleDataFileName() {

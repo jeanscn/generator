@@ -283,10 +283,13 @@ public class Mb3GenUtil {
 
     /**
      * 设置权限数据sql脚本
-     * 指定 parentMenuId 时产出表级模块行与末级权限行：表级模块行（code/name 按
-     * module:bean 累计）直挂菜单节点，同一表多接口重复产出时按 id 去重仅保留首行；
-     * 末级权限行挂到表级模块行下，树形为 menu→module(表级)→permissionCode。
-     * 未指定时按 module→bean→action 逐级产出，module 行 parent_id 为 '0'。
+     * 指定 parentMenuId 且本表有视图菜单（viewMenuId）时，视图菜单镜像行兼作表级
+     * 模块节点，不单独产出表级模块行，末级权限行直挂 viewMenuId 下，树形为
+     * menu→permissionCode，与菜单树逐层一致；有 parentMenuId 但无视图菜单时保留
+     * 表级模块行直挂目录菜单；同一表多接口重复产出时按 id 去重仅保留首行。
+     * 未指定 parentMenuId 时按 module→bean→action 逐级产出：首级 moduleKeyword
+     * 根节点（parent_id='0'）归入目录菜单体系，存入 context 级集合按 id 去重、
+     * 全 context 仅产出一次，避免逐表文件重复插入同 id 行。
      * @param introspectedTable IntrospectedTable 内省表对象
      * @param levels 权限数据
      * @param parentMenuId 父级菜单ID，可为空
@@ -294,6 +297,8 @@ public class Mb3GenUtil {
     public static void setPermissionSqlData(AbstractIntrospectedTable introspectedTable, Map<String, String> levels, String parentMenuId) {
         int index = 0;
         boolean menuRooted = VStringUtil.stringHasValue(parentMenuId);
+        // 视图菜单镜像行兼作表级模块节点：有视图菜单时模块行不单独产出
+        boolean viewMenuAsModule = introspectedTable.getViewMenuId() != null;
         List<String> keys = new ArrayList<>();
         List<String> names = new ArrayList<>();
         for (Map.Entry<String, String> entry : levels.entrySet()) {
@@ -301,8 +306,9 @@ public class Mb3GenUtil {
             keys.add(code);
             String name = index == 0 ? entry.getValue() : names.get(index - 1) + ":" + entry.getValue();
             names.add(name);
-            // 菜单挂接模式下首级 module 分类行不产出，表级模块行（index==1）直挂菜单
-            if (menuRooted && index == 0) {
+            // 菜单挂接模式下首级 module 分类行不产出；有视图菜单时表级模块行（index==1）
+            // 由菜单镜像行兼作，亦不产出
+            if (menuRooted && (index == 0 || (viewMenuAsModule && index == 1))) {
                 index++;
                 continue;
             }
@@ -315,8 +321,18 @@ public class Mb3GenUtil {
             }
             InsertSqlBuilder sqlBuilder = GenerateSqlTemplate.insertSqlForPermission();
             sqlBuilder.updateStringValues("id_", id);
-            sqlBuilder.updateValues("sort_", String.valueOf(introspectedTable.getPermissionDataScriptLines().size() + 1));
-            if (menuRooted && index == 1) {
+            if (index == 0) {
+                // moduleKeyword 根节点归入目录菜单体系：context 级去重仅保留首行，
+                // 逐表文件不再重复产出同 id 根节点
+                sqlBuilder.updateValues("sort_", String.valueOf(introspectedTable.getContext().getPermissionRootDataScriptLines().size() + 1));
+            } else {
+                sqlBuilder.updateValues("sort_", String.valueOf(introspectedTable.getPermissionDataScriptLines().size() + 1));
+            }
+            if (viewMenuAsModule) {
+                // 菜单镜像行兼作表级模块节点，权限行直挂视图菜单
+                sqlBuilder.updateStringValues("parent_id", introspectedTable.getViewMenuId());
+            } else if (menuRooted && index == 1) {
+                // 无视图菜单时表级模块行直挂目录菜单
                 sqlBuilder.updateStringValues("parent_id", parentMenuId);
             } else if (index > 0) {
                 sqlBuilder.updateStringValues("parent_id", VMD5Util.MD5_15(keys.get(index - 1)));
@@ -327,7 +343,11 @@ public class Mb3GenUtil {
             sqlBuilder.updateStringValues("name_", name);
             sqlBuilder.updateStringValues("created_id", GlobalConstant.DEFAULT_SYSTEM_ADMIN_ID);
             sqlBuilder.updateStringValues("modified_id", GlobalConstant.DEFAULT_SYSTEM_ADMIN_ID);
-            introspectedTable.addPermissionDataScriptLines(id, sqlBuilder.toSql()+";");
+            if (index == 0) {
+                introspectedTable.getContext().addPermissionRootDataScriptLines(id, sqlBuilder.toSql()+";");
+            } else {
+                introspectedTable.addPermissionDataScriptLines(id, sqlBuilder.toSql()+";");
+            }
             index++;
         }
     }
@@ -409,6 +429,19 @@ public class Mb3GenUtil {
     }
 
     /**
+     * 前端 permissionKey：本表操作权限叶子的实际父节点 id。
+     * 菜单挂接表的视图菜单镜像行兼作表级模块节点，permissionKey 取视图菜单 id
+     * （viewMenuId，镜像行同 id）；无视图菜单时回退表级模块节点 id。与前端
+     * get-current-user-permission-action 按父节点过滤操作资源的口径一致。
+     * @param introspectedTable IntrospectedTable 内省表对象
+     * @return 前端 permissionKey
+     */
+    public static String getPermissionKey(AbstractIntrospectedTable introspectedTable) {
+        return introspectedTable.getViewMenuId() != null
+                ? introspectedTable.getViewMenuId() : getPermissionModuleId(introspectedTable);
+    }
+
+    /**
      * 表级模块权限节点显示名（moduleName:beanRemark），与接口权限 module:bean 行保持一致。
      * @param introspectedTable IntrospectedTable 内省表对象
      * @return 表级模块权限节点显示名
@@ -421,9 +454,11 @@ public class Mb3GenUtil {
 
     /**
      * 设置权限操作数据sql脚本。
-     * 首级（bean）行产出为表级模块节点：code/name/id 与接口权限 module:bean 行一致，
-     * parent_id 直挂菜单节点，同一表多按钮重复产出时按 id 去重仅保留首行；其余级行
-     * code 仍按 bean:button 累计，父级指向表级模块节点。
+     * 本表有视图菜单（viewMenuId）时视图菜单镜像行兼作表级模块节点，首级（bean）
+     * 模块行不产出，末级操作行直挂 viewMenuId 下；无视图菜单时首级行产出表级
+     * 模块节点（code/name/id 与接口权限 module:bean 行一致），直挂 parentMenuId
+     * 目录菜单，同一表多按钮重复产出时按 id 去重仅保留首行；其余级行 code 仍按
+     * bean:button 累计，父级指向表级模块节点。
      * @param introspectedTable IntrospectedTable 内省表对象
      * @param levels 权限数据
      * @param parentMenuId 父级菜单ID
@@ -441,14 +476,21 @@ public class Mb3GenUtil {
             String rowName = name;
             String parentId;
             if (index == 0) {
-                // 与接口权限共用表级模块节点标识（module:bean），直挂菜单节点
+                // 视图菜单镜像行兼作表级模块节点：有视图菜单时模块行不产出
+                if (introspectedTable.getViewMenuId() != null) {
+                    index++;
+                    continue;
+                }
+                // 与接口权限共用表级模块节点标识（module:bean），直挂目录菜单
                 rowCode = getPermissionModuleCode(introspectedTable);
                 rowName = getPermissionModuleName(introspectedTable);
                 parentId = parentMenuId;
             } else {
-                parentId = index == 1
-                        ? getPermissionModuleId(introspectedTable)
-                        : VMD5Util.MD5_15(keys.get(index - 1));
+                // 有视图菜单时操作行直挂视图菜单，否则挂表级模块节点
+                parentId = introspectedTable.getViewMenuId() != null
+                        ? introspectedTable.getViewMenuId()
+                        : (index == 1 ? getPermissionModuleId(introspectedTable)
+                                : VMD5Util.MD5_15(keys.get(index - 1)));
             }
             String id = VMD5Util.MD5_15(rowCode);
             // 表级模块行随每个 configurable 按钮重复到达，重复时保留首个产出
