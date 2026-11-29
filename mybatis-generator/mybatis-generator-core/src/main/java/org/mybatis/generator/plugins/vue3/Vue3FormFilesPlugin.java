@@ -9,6 +9,7 @@ import org.mybatis.generator.api.IntrospectedColumn;
 import org.mybatis.generator.api.PluginAdapter;
 import org.mybatis.generator.api.dom.java.Field;
 import org.mybatis.generator.api.dom.java.TopLevelClass;
+import org.mybatis.generator.codegen.mybatis3.VueFormLayoutValidator;
 import org.mybatis.generator.codegen.mybatis3.freemaker.vue3.GeneratedVueFile;
 import org.mybatis.generator.codegen.mybatis3.htmlmapper.GenerateUtils;
 import org.mybatis.generator.config.HtmlGeneratorConfiguration;
@@ -140,52 +141,37 @@ public class Vue3FormFilesPlugin extends PluginAdapter {
             throw new IllegalArgumentException("generateHtml.pageNavigator 要求 generateVo.model=\"true\"");
         }
 
+        Map<String, HtmlGroupContainerConfiguration> containers = new LinkedHashMap<>();
+        Set<String> paneKeys = new HashSet<>();
+        indexContainers(formConfiguration.getLayoutDescriptor().getGroupContainerConfigurations(),
+                null, containers, paneKeys);
+        Map<String, String> componentLabels =
+                VueFormLayoutValidator.componentElementLabels(introspectedTable, formConfiguration);
+
         List<Map<String, Object>> items = new ArrayList<>();
-        Set<String> selectedColumns = new HashSet<>();
-        Set<String> selectedProperties = new HashSet<>();
-        for (String configuredColumn : pageNavigator.getColumns()) {
-            IntrospectedColumn column = introspectedTable.getColumn(configuredColumn)
-                    .orElseThrow(() -> new IllegalArgumentException(
-                            "generateHtml.pageNavigator.columns 指定了未知数据库列：" + configuredColumn));
-            String actualColumnName = column.getActualColumnName();
-            if (!selectedColumns.add(actualColumnName.toLowerCase(Locale.ROOT))) {
+        Set<String> selectedElementIds = new HashSet<>();
+        for (String element : pageNavigator.getIncludeElements()) {
+            Map<String, Object> item;
+            if (containers.containsKey(element)) {
+                if (paneKeys.contains(element)) {
+                    throw new IllegalArgumentException(
+                            "generateHtml.pageNavigator.includeElements 不支持 tab/collapse 的页签或折叠项：" + element);
+                }
+                HtmlGroupContainerConfiguration container = containers.get(element);
+                item = navItem(element, firstNonBlank(container.getTitle(), container.getName(), element));
+            } else if (componentLabels.containsKey(element)) {
+                if (!isIncludedInLayout(formConfiguration, Set.of(element))) {
+                    throw new IllegalArgumentException(
+                            "generateHtml.pageNavigator.includeElements 指定的组件未包含在静态页面布局中：" + element);
+                }
+                item = navItem(element, firstNonBlank(componentLabels.get(element), element));
+            } else {
+                item = columnNavItem(element, introspectedTable, htmlGeneratorConfiguration, formConfiguration);
+            }
+            if (!selectedElementIds.add((String) item.get("elementId"))) {
                 throw new IllegalArgumentException(
-                        "generateHtml.pageNavigator.columns 重复指向数据库列：" + actualColumnName);
+                        "generateHtml.pageNavigator.includeElements 重复指向页面元素：" + item.get("elementId"));
             }
-            if (introspectedTable.getNonBlobColumns().stream()
-                    .noneMatch(nonBlobColumn -> nonBlobColumn.getActualColumnName().equals(actualColumnName))) {
-                throw new IllegalArgumentException(
-                        "generateHtml.pageNavigator.columns 指定的列未生成表单字段：" + actualColumnName);
-            }
-            if (GenerateUtils.isHiddenColumn(introspectedTable, column, htmlGeneratorConfiguration)) {
-                throw new IllegalArgumentException(
-                        "generateHtml.pageNavigator.columns 指定了静态隐藏字段：" + actualColumnName);
-            }
-            if (isIgnoredVoField(introspectedTable, column)) {
-                throw new IllegalArgumentException(
-                        "generateHtml.pageNavigator.columns 指定了未生成到表单元数据的 VO 字段：" + actualColumnName);
-            }
-            if (!isIncludedInLayout(formConfiguration, column)) {
-                throw new IllegalArgumentException(
-                        "generateHtml.pageNavigator.columns 指定的列未包含在静态页面布局中：" + actualColumnName);
-            }
-
-            String fieldName = column.getJavaProperty();
-            if (!selectedProperties.add(fieldName)) {
-                throw new IllegalArgumentException(
-                        "generateHtml.pageNavigator.columns 映射到重复表单属性：" + fieldName);
-            }
-            String id = "nav-" + actualColumnName;
-            String title = column.getRemarks(true);
-            if (!stringHasValue(title)) {
-                title = actualColumnName;
-            }
-
-            Map<String, Object> item = new LinkedHashMap<>();
-            item.put("id", id);
-            item.put("title", title);
-            item.put("level", 1);
-            item.put("fieldName", fieldName);
             items.add(item);
         }
 
@@ -207,6 +193,73 @@ public class Vue3FormFilesPlugin extends PluginAdapter {
         pageNavigatorProps.put("zIndex", pageNavigator.getZIndex());
         freeMakerContext.put("pageNavigator", pageNavigatorProps);
         freeMakerContext.put("pageNavItems", items);
+    }
+
+    /** 导航项：elementId 与运行时表单项/容器 id 一致，作为锚点映射的键。 */
+    private Map<String, Object> navItem(String elementId, String title) {
+        Map<String, Object> item = new LinkedHashMap<>();
+        item.put("id", "nav-" + elementId);
+        item.put("title", title);
+        item.put("level", 1);
+        item.put("elementId", elementId);
+        return item;
+    }
+
+    private Map<String, Object> columnNavItem(
+            String element,
+            AbstractIntrospectedTable introspectedTable,
+            HtmlGeneratorConfiguration htmlGeneratorConfiguration,
+            HtmlGeneratorConfiguration formConfiguration) {
+        IntrospectedColumn column = introspectedTable.getColumn(element)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "generateHtml.pageNavigator.includeElements 指定了未知的列或元素：" + element));
+        String actualColumnName = column.getActualColumnName();
+        if (introspectedTable.getNonBlobColumns().stream()
+                .noneMatch(nonBlobColumn -> nonBlobColumn.getActualColumnName().equals(actualColumnName))) {
+            throw new IllegalArgumentException(
+                    "generateHtml.pageNavigator.includeElements 指定的列未生成表单字段：" + actualColumnName);
+        }
+        if (GenerateUtils.isHiddenColumn(introspectedTable, column, htmlGeneratorConfiguration)) {
+            throw new IllegalArgumentException(
+                    "generateHtml.pageNavigator.includeElements 指定了静态隐藏字段：" + actualColumnName);
+        }
+        if (isIgnoredVoField(introspectedTable, column)) {
+            throw new IllegalArgumentException(
+                    "generateHtml.pageNavigator.includeElements 指定了未生成到表单元数据的 VO 字段：" + actualColumnName);
+        }
+        if (!isIncludedInLayout(formConfiguration, Set.of(actualColumnName, column.getJavaProperty()))) {
+            throw new IllegalArgumentException(
+                    "generateHtml.pageNavigator.includeElements 指定的列未包含在静态页面布局中：" + actualColumnName);
+        }
+        return navItem(actualColumnName, firstNonBlank(column.getRemarks(true), actualColumnName));
+    }
+
+    /** 建立 elementKey 到容器的索引，并记录 tab/collapse 的直接子容器（页签、折叠项）。 */
+    private void indexContainers(
+            List<HtmlGroupContainerConfiguration> containers,
+            HtmlGroupContainerConfiguration parent,
+            Map<String, HtmlGroupContainerConfiguration> index,
+            Set<String> paneKeys) {
+        boolean paneParent = parent != null
+                && ("tab".equals(parent.getType()) || "collapse".equals(parent.getType()));
+        for (HtmlGroupContainerConfiguration container : containers) {
+            if (stringHasValue(container.getElementKey())) {
+                index.putIfAbsent(container.getElementKey(), container);
+                if (paneParent) {
+                    paneKeys.add(container.getElementKey());
+                }
+            }
+            indexContainers(container.getGroupContainerConfigurations(), container, index, paneKeys);
+        }
+    }
+
+    private static String firstNonBlank(String... values) {
+        for (String value : values) {
+            if (stringHasValue(value)) {
+                return value;
+            }
+        }
+        return "";
     }
 
     private HtmlGeneratorConfiguration getFormHtmlConfiguration(AbstractIntrospectedTable introspectedTable) {
@@ -231,23 +284,21 @@ public class Vue3FormFilesPlugin extends PluginAdapter {
                 && !"version_".equalsIgnoreCase(column.getActualColumnName());
     }
 
-    private boolean isIncludedInLayout(HtmlGeneratorConfiguration configuration, IntrospectedColumn column) {
+    private boolean isIncludedInLayout(HtmlGeneratorConfiguration configuration, Set<String> elementIds) {
         List<HtmlGroupContainerConfiguration> containers =
                 configuration.getLayoutDescriptor().getGroupContainerConfigurations();
         return containers.isEmpty()
-                || containers.stream().anyMatch(container -> isIncludedInContainer(container, column));
+                || containers.stream().anyMatch(container -> isIncludedInContainer(container, elementIds));
     }
 
-    private boolean isIncludedInContainer(HtmlGroupContainerConfiguration container, IntrospectedColumn column) {
+    private boolean isIncludedInContainer(HtmlGroupContainerConfiguration container, Set<String> elementIds) {
         List<String> includeElements = container.getIncludeElements();
-        if (includeElements.isEmpty()
-                || includeElements.contains(column.getActualColumnName())
-                || includeElements.contains(column.getJavaProperty())) {
+        if (includeElements.isEmpty() || includeElements.stream().anyMatch(elementIds::contains)) {
             return true;
         }
         return container.getGroupContainerConfigurations().stream()
                 .filter(child -> includeElements.contains(child.getElementKey()))
-                .anyMatch(child -> isIncludedInContainer(child, column));
+                .anyMatch(child -> isIncludedInContainer(child, elementIds));
     }
 
     private void addVoViewProps(Map<String, Object> freeMakerContext, VoViewGeneratorConfiguration viewConfiguration, AbstractIntrospectedTable introspectedTable) {

@@ -1268,7 +1268,7 @@ src/main/resources/sql/init/data-menu-<moduleKeyword小写>.sql
 
 | 属性 | 含义 | 默认值或值来源 | 影响 | 备注 |
 |---|---|---|---|---|
-| `columns` | 导航字段列名 | 必填，无默认值 | vue3 | 数据库列名逗号分隔，按配置顺序生成；拒绝空项、重复项及未知列。 |
+| `includeElements` | 导航元素 | 必填，无默认值 | vue3 | 逗号分隔，语义同 `groupContainer.includeElements`：数据库列名，或 `groupContainer`、`htmlFileAttachment`、`approvalComment`、`htmlElementInnerList` 的 `elementKey`；按配置顺序生成；拒绝空项、重复项及未知元素。原 `columns` 属性已移除，继续配置将被 DTD 或解析器拒绝。 |
 | `title` | 导航器标题 | 空字符串 | vue3 | 空标题仍传递给组件；是否显示标题栏由 `showTitle` 控制。 |
 | `trigger` | 展开方式 | `auto` | vue3 | `auto` / `hover` / `click`。 |
 | `placement` | 导航位置 | `right` | vue3 | `left` / `right`。 |
@@ -1282,20 +1282,20 @@ src/main/resources/sql/init/data-menu-<moduleKeyword小写>.sql
 
 ```xml
 <generateHtml generate="true" type="editable" default="true">
-    <pageNavigator columns="code_,name_,notes_" title="" trigger="auto" placement="right"/>
+    <pageNavigator includeElements="code_,detailGroup,name_,edit_file_attachment" title="" trigger="auto" placement="right"/>
 </generateHtml>
 ```
 
-列标题取数据库列注释，注释为空时回退为列名；每项固定 `level=1`，锚点 id 为 `nav-<实际列名>`。Framework 将 id 设置到对应字段外层 `el-form-item`，并按字段名将锚点映射传给表单。字段或所属布局的运行时条件隐藏时，导航项同步移除。
+每项固定 `level=1`，锚点 id 为 `nav-<实际列名或 elementKey>`。标题来源：列取数据库列注释（为空回退列名）；容器依次取 `title`、`name`；附件、审批意见、内置列表取 `label`；均为空时回退 `elementKey`。生成的 `anchors` 以运行时元素 id（字段为物理列名，容器与组件为 `elementKey`）为键；Framework 将锚点 id 设置到该元素外层栅格列，字段、容器或组件的运行时条件隐藏时导航项同步移除。Framework 同时兼容旧产物以字段名为键的映射。
 
 局部滚动容器的外侧预留及导航定位规则以 [Framework 组件复用指南 §45.6](D:\vscode\mpmm-ui\packages\framework\docs\components-reuse-capability-overview.md#456-复用与测试关键点) 为准；生成器只传递配置，不生成表单内部留白或宿主布局样式。
 
 以下约束在生成阶段明确校验：
 
 1. 仅支持 `generate="true"` 的 `editable` / `viewOnly` 页面；`print` 页面不支持。
-2. 列必须对应非 BLOB、未静态隐藏、实际进入 VO 表单元数据且包含在静态页面布局中的字段。
+2. 列必须对应非 BLOB、未静态隐藏、实际进入 VO 表单元数据且包含在静态页面布局中的字段；附件、审批意见、内置列表必须是当前页面已生成的组件，且包含在静态页面布局中；容器必须在当前 `layout` 中声明，`tab` / `collapse` 的直接子容器（页签、折叠项）不支持导航，可改为导航其父容器。
 3. 一个表存在多个 `generateHtml` 时，`pageNavigator` 必须配置在 Vue 表单元数据实际采用的页面配置上：第一个 `default="true"` 配置，若没有则为第一个配置。`VueHtmMetaAnnotationPlugin` 使用同一选择规则，因此不允许导航项与表单字段布局/隐藏配置脱节。
-4. `items` 由 `columns` 生成，`activeId` 由组件根据滚动位置维护，不单独提供 XML 配置。
+4. `items` 由 `includeElements` 生成，`activeId` 由组件根据滚动位置维护，不单独提供 XML 配置。
 
 Vue3 的 Edit/Detail 组件只由上述选中的表单配置输出一次；同表的其他配置（例如后置 `print`）不会再输出同名组件并覆盖导航。已有业务组件须使用包含此修复的生成器重新生成后生效，不直接手改受保护产物。
 

@@ -627,8 +627,11 @@
         <!--
          页面导航器配置；所有未显式设置的默认值由生成器配置对象提供。
             属性信息：
-                1、columns 必填，数据库列名列表，使用逗号分隔；按配置顺序生成导航项。
-                   导航项 id 为 nav-<实际列名>，title 为列注释（无注释时回退为列名），level 固定为 1。
+                1、includeElements 必填，导航元素列表，使用逗号分隔；语义同 groupContainer.includeElements，
+                   可用数据库列名，或 groupContainer、htmlFileAttachment、approvalComment、htmlElementInnerList 的 elementKey；
+                   按配置顺序生成导航项。导航项 id 为 nav-<实际列名或 elementKey>，level 固定为 1；
+                   title 取列注释（无注释时回退列名）、容器 title/name 或组件 label，均为空时回退 elementKey。
+                   tab/collapse 容器的直接子容器（页签、折叠项）不支持导航。原 columns 属性已移除，配置即报错。
                 2、title 导航器标题，默认空字符串；showTitle 控制是否显示标题文字。
                 3、trigger 展开方式：auto-自动，hover-悬停，click-点击；默认 auto。
                 4、placement 位置：left-左侧，right-右侧；默认 right。
@@ -637,13 +640,13 @@
                 6、scrollContainer 为可选滚动容器 CSS 选择器；省略时由 VgoForm 自动解析实际滚动容器，
                    无局部容器时使用整页模式。局部容器外侧预留与导航定位遵循 Framework 组件契约；
                    edge 在整页模式控制水平边距，在局部容器模式控制上下安全间距。
-                7、items 由 columns 生成，activeId 由组件按滚动位置管理，不在 XML 中配置。
+                7、items 由 includeElements 生成，activeId 由组件按滚动位置管理，不在 XML 中配置。
                 8、仅支持配置了 Context.vueEndProjectPath 且 generate=true 的 editable/viewOnly 页面；print 页面明确不支持。
-                9、多 generateHtml 时应配置在 Vue 表单元数据采用的 default 页面；目标列必须进入 VO 表单且静态布局可见。
+                9、多 generateHtml 时应配置在 Vue 表单元数据采用的 default 页面；目标列或组件必须进入 VO 表单且静态布局可见。
          -->
         <!ELEMENT pageNavigator EMPTY>
         <!ATTLIST pageNavigator
-                columns CDATA #REQUIRED
+                includeElements CDATA #REQUIRED
                 title CDATA #IMPLIED
                 trigger (auto | hover | click) #IMPLIED
                 placement (left | right) #IMPLIED

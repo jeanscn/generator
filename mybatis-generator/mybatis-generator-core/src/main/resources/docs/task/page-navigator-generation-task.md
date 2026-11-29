@@ -1,7 +1,7 @@
 # 页面导航器生成任务书
 
 > 主体归属：`mybatis-generator-core`；协作：`mpmm-ui / @vgosoft/framework`。
-> 整体状态：原任务已完成；进度：3/3；多页面覆盖修复离线验证完成，业务重新生成待另行确认；更新时间：2026-11-18。
+> 整体状态：原任务已完成；§6 includeElements 扩展已完成；更新时间：2026-11-30。
 
 ## 1. 范围与确认
 
@@ -47,3 +47,17 @@
 - 回归：在既有 `VueUiConventionAuditTest` 增加 editable 后接 print、非默认 print 在前而默认 editable 在后两种顺序，断言每个 Edit/Detail 仅生成一次且包含导航绑定、导航项和字段锚点映射。使用只读元数据替身，禁止写盘生成。
 - 验证状态：修复前新增两例均因重复组件失败（退出码 1）；修复后 `mvn -o -q -pl mybatis-generator-core -Dtest=VueUiConventionAuditTest -Dsurefire.failIfNoSpecifiedTests=false test` 为 9 项中 8 项通过、1 项失败（退出码 1），唯一失败是已登记的 `pageNavigatorGeneratesMatchingEditAndDetailAnchorsWithComponentDefaults` 默认宽度/层级断言漂移（`generator-core-ISSUE-0012`），本轮未修改。显式选择其余 8 个测试方法重跑，8/8 通过、失败/错误/跳过均为 0（退出码 0）；包含新增两例、配置属性映射、无效配置拒绝、UI 约定、详情间距及 Markdown 两例。`git diff --check` 通过。
 - 验收边界：以上仅为生成器离线回归，不代表整体测试类通过或业务页面已修复上线；未连接业务数据库、未安装/发布工件、未改写六个业务组件，三表真实重新生成与浏览器导航显示/跳转尚未执行。
+
+## 6. 导航元素扩展为 includeElements（2026-11-30）
+
+- 确认范围：`pageNavigator.columns` 改名为 `includeElements`，语义同 `groupContainer.includeElements`（列名或 `groupContainer`、`htmlFileAttachment`、`approvalComment`、`htmlElementInnerList` 的 `elementKey`）；`columns` 直接移除不保留别名；`tab`/`collapse` 的直接子容器拒绝导航；前端 `anchors` 以元素 id 为键并兼容旧产物字段名键；同步 tmri-ui4 Framework 及 tmri-serv、mpmm-serv 生成配置，mpmm-ui Framework 本轮不同步。
+- 不连接数据库、不执行业务重新生成、不安装或发布生成器工件。
+
+| 编号 | 内容 | 依赖 | 状态 | 验收条件及结果 |
+|---|---|---|---|---|
+| G02 | 配置对象、解析器、1.8.0 DTD、`Vue3FormFilesPlugin` 元素解析与模板锚点键；`VueFormLayoutValidator` 提供组件 id/标签单一来源 | 无 | 完成 | `VueUiConventionAuditTest` 14 项中 13 项通过，唯一失败为已登记 `generator-core-ISSUE-0012`；新增容器/附件混合导航、tab 页签拒绝、`columns` 拒绝用例 |
+| F02 | tmri-ui4 Framework：锚点挂到元素外层栅格列，可见性按元素 id 判定（含容器），兼容字段名键 | G02 | 完成 | `RenderFormItem.test.mjs` 28 项中 25 项通过，3 项失败为已登记 `framework-ISSUE-0052`（布局 harness 缺 `../validators` mock）；新增元素 id 导航用例通过；`npm run typecheck` 通过 |
+| C02 | tmri-serv 3 处、mpmm-serv 1 处 `pageNavigator columns` 改为 `includeElements`；同步生成器与 Framework 文档 | G02 | 完成 | 配置值不变仅改属性名；消费方须使用重新构建并安装的生成器 core 后再生成 |
+
+- 生成器全量 `mvn -pl mybatis-generator-core test`：722 项，4 失败 2 错误；暂存本轮改动在干净树复跑相关 4 个测试类，失败/错误完全相同，判定为既有问题并登记 `generator-core-ISSUE-0020`。
+- 遗留：mpmm-ui Framework 未同步，mpmm-serv 按新配置重新生成后导航锚点将无法定位，已登记至 mpmm-ui Framework 台账。

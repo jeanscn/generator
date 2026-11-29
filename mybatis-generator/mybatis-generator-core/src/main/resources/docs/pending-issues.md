@@ -26,6 +26,7 @@
 | generator-core-ISSUE-0015 | 中 | 生成逻辑 | 数据库列无默认值时生成 `this.field = ;` 空初始化表达式 | 已复现 | 待处理 | — | 2026-11-20 | 敏感词精简重构 S03 旁路发现 |
 | generator-core-ISSUE-0016 | 低 | 命名一致性 | RequestVo 字段命名 `isHideIds` 与 JSON 属性名不一致 | 已定位根因并修复（2026-11-22） | 已处理（字段改 hideIds + 新增 is 前缀布尔校验器） | — | 2026-11-22 | 隐藏列表任务联调发现 |
 | generator-core-ISSUE-0020 | 中 | 数据一致性 | 条件删除事件预读集合与实际删除集合的并发一致性待确认 | 源码已定位 | 待确认 | — | 2026-11-27 | [主子表动态关系任务书 W04](D:\vscode\tmri-ui4\docs\task\master-detail-dynamic-relation-task.md) |
+| generator-core-ISSUE-0021 | 低 | 测试与基线 | 全量测试中 SaveBatch 白名单断言与无版本逻辑删除布局校验既有失败 | 已复现 | 待处理 | — | 2026-11-30 | [页面导航器生成任务书 §6](task/page-navigator-generation-task.md) |
 
 ## 2. 问题详情
 
@@ -249,3 +250,14 @@
 - 建议后续处理：核对目标数据库隔离和全部相关写入口，在明确业务一致性要求后评估锁定记录、约束或串行化方案，并以真实生成方法及目标数据库并发测试验证事件集合与删除集合一致。
 - 责任与关联：生成器维护方与消费业务维护方，负责人待指定；关联[主子表动态关系任务书 W04](D:\vscode\tmri-ui4\docs\task\master-detail-dynamic-relation-task.md)。
 - 更新与关闭记录：2026-11-27 首次登记，中 / 源码已定位 / 待确认；仅记录风险，未复现或修复。
+
+### generator-core-ISSUE-0021 全量测试中 SaveBatch 与无版本逻辑删除用例既有失败
+
+- 发现来源：2026-11-30 页面导航 includeElements 扩展任务收尾全量回归（[任务书 §6](task/page-navigator-generation-task.md#6-导航元素扩展为-includeelements2026-11-30)）。
+- 位置与证据：`SaveBatchGenerationTest.emitsSaveBatchPermissionOnlyWhenWhitelisted`（第 126 行）断言期望某集合不含 `SensitiveCategoryExample.java` 等生成文件但实际包含；`LogicalDeleteGenerationTest.supportsNonVersionedTables` 两个参数化用例在 `VueFormLayoutValidator.validate` 报 `elementRequired 引用了不存在的列名：version_`（无版本表仍注入 `version_` 必填列）。`git stash` 暂存本轮改动后在干净树复跑，失败与错误完全一致。
+- 问题现象与触发条件：运行 `mvn -pl mybatis-generator-core test` 必现；全量 722 项中 4 失败 2 错误，其余 2 项为已登记 ISSUE-0012、ISSUE-0013。
+- 影响与分级依据：低。仅影响回归信号；后者可能反映无版本表的必填列注入与布局校验口径不一致，尚未确认是否影响真实消费配置。
+- 与当前任务的关系：与页面导航改动无关，本轮只登记，不修改测试或生成逻辑。
+- 建议后续处理：核对 SaveBatch 断言的过滤集合是否随消费配置漂移；排查 `requiredColumns`/`elementRequired` 对无 `version_` 列表的注入来源，确认后修正生成逻辑或测试夹具。
+- 责任与关联：`mybatis-generator-core` 测试与生成维护方，负责人待指定。
+- 更新与关闭记录：2026-11-30 首次登记，低 / 已复现 / 待处理；未修改。

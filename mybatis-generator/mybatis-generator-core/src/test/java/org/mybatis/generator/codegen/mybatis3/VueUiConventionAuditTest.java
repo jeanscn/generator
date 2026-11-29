@@ -91,7 +91,7 @@ public class VueUiConventionAuditTest {
                     .contains("id: \"nav-word_\"")
                     .contains("title: \"敏感词\"")
                     .contains("level: 1")
-                    .contains("\"word\": \"nav-word_\"")
+                    .contains("\"word_\": \"nav-word_\"")
                     .contains("title: \"\"")
                     .contains("trigger: \"auto\"")
                     .contains("placement: \"right\"")
@@ -176,7 +176,7 @@ public class VueUiConventionAuditTest {
             assertThat(files.get(0).getFormattedContent())
                     .contains(":pageNavigator=\"pageNavigator\"")
                     .contains("id: \"nav-word_\"")
-                    .contains("\"word\": \"nav-word_\"");
+                    .contains("\"word_\": \"nav-word_\"");
         }
     }
 
@@ -191,14 +191,14 @@ public class VueUiConventionAuditTest {
 
         assertThatThrownBy(() -> new ConfigurationParser(new ArrayList<>())
                 .parseConfiguration(new StringReader(withPageNavigator(baseXml, "word_,word_"))))
-                .satisfies(error -> assertThat(allExceptionMessages(error)).contains("不允许重复列"));
+                .satisfies(error -> assertThat(allExceptionMessages(error)).contains("不允许重复元素"));
 
         assertThatThrownBy(() -> new ConfigurationParser(new ArrayList<>())
                 .parseConfiguration(new StringReader(withPageNavigator(baseXml, "word_", "width=\"\""))))
                 .satisfies(error -> assertThat(allExceptionMessages(error)).contains("width 必须是整数"));
 
         assertThatThrownBy(() -> generateVueFiles(withPageNavigator(baseXml, "missing_")))
-                .satisfies(error -> assertThat(allExceptionMessages(error)).contains("未知数据库列"));
+                .satisfies(error -> assertThat(allExceptionMessages(error)).contains("未知的列或元素"));
 
         assertThatThrownBy(() -> generateVueFiles(withPageNavigator(baseXml, "id_")))
                 .satisfies(error -> assertThat(allExceptionMessages(error)).contains("静态隐藏字段"));
@@ -208,6 +208,53 @@ public class VueUiConventionAuditTest {
                 "includeElements=\"category_id,strategy_,state_,notes_\"");
         assertThatThrownBy(() -> generateVueFiles(withPageNavigator(layoutWithoutWord, "word_")))
                 .satisfies(error -> assertThat(allExceptionMessages(error)).contains("未包含在静态页面布局中"));
+
+        assertThatThrownBy(() -> new ConfigurationParser(new ArrayList<>())
+                .parseConfiguration(new StringReader(withPageNavigator(baseXml, "word_")
+                        .replace("<pageNavigator includeElements=", "<pageNavigator columns="))))
+                .satisfies(error -> assertThat(allExceptionMessages(error)).contains("includeElements"));
+    }
+
+    /** includeElements 可混用列名、容器与组件 elementKey，锚点映射以运行时元素 id 为键。 */
+    @Test
+    void pageNavigatorNavigatesContainersAndComponentsByElementKey() throws Exception {
+        String layoutXml = CasConsumerBaselineTest.consumerXml()
+                .replace("includeElements=\"word_,category_id,strategy_,state_,notes_\"",
+                        "includeElements=\"word_,category_id,strategy_,state_,notes_,nav_files\"");
+        int htmlEnd = layoutXml.indexOf("</generateHtml>", layoutXml.indexOf("tableName=\"sensitive_word\""));
+        String xml = layoutXml.substring(0, htmlEnd)
+                + "<htmlFileAttachment elementKey=\"nav_files\" generate=\"true\" label=\"相关附件\"/>"
+                + layoutXml.substring(htmlEnd);
+        String generated = generateVueFiles(withPageNavigator(xml, "main-form-info,word_,nav_files"))
+                .entrySet().stream()
+                .filter(entry -> entry.getKey().endsWith("SensitiveWordEdit.vue"))
+                .map(Map.Entry::getValue)
+                .findFirst()
+                .orElseThrow();
+
+        assertThat(generated)
+                .contains("{ id: \"nav-main-form-info\", title: \"main-form-info\", level: 1 }")
+                .contains("{ id: \"nav-word_\", title: \"敏感词\", level: 1 }")
+                .contains("{ id: \"nav-nav_files\", title: \"相关附件\", level: 1 }")
+                .contains("\"main-form-info\": \"nav-main-form-info\"")
+                .contains("\"word_\": \"nav-word_\"")
+                .contains("\"nav_files\": \"nav-nav_files\"");
+        assertThat(generated.indexOf("nav-main-form-info"))
+                .isLessThan(generated.indexOf("nav-word_"));
+    }
+
+    @Test
+    void pageNavigatorRejectsTabPanes() throws Exception {
+        String xml = CasConsumerBaselineTest.consumerXml().replaceFirst(
+                "<groupContainer elementKey=\"main-form-info\"[^>]*"
+                        + "includeElements=\"word_,category_id,strategy_,state_,notes_\"/>",
+                "<groupContainer elementKey=\"main-tabs\" type=\"tab\" includeElements=\"main-pane\">"
+                        + "<groupContainer elementKey=\"main-pane\" type=\"border\" title=\"基本\" "
+                        + "includeElements=\"word_,category_id,strategy_,state_,notes_\"/></groupContainer>");
+        assertThat(xml).contains("elementKey=\"main-pane\"");
+
+        assertThatThrownBy(() -> generateVueFiles(withPageNavigator(xml, "main-pane")))
+                .satisfies(error -> assertThat(allExceptionMessages(error)).contains("页签或折叠项"));
     }
 
     /**
@@ -336,11 +383,11 @@ public class VueUiConventionAuditTest {
                 + xml.substring(htmlEnd);
     }
 
-    private static String withPageNavigator(String xml, String columns) {
-        return withPageNavigator(xml, columns, "");
+    private static String withPageNavigator(String xml, String includeElements) {
+        return withPageNavigator(xml, includeElements, "");
     }
 
-    private static String withPageNavigator(String xml, String columns, String attributes) {
+    private static String withPageNavigator(String xml, String includeElements, String attributes) {
         int tableStart = xml.indexOf("<table ignore=\"false\" tableName=\"sensitive_word\"");
         int htmlStart = xml.indexOf("<generateHtml", tableStart);
         int htmlEnd = xml.indexOf("</generateHtml>", htmlStart);
@@ -348,7 +395,7 @@ public class VueUiConventionAuditTest {
             throw new IllegalStateException("consumer test configuration is missing the sensitive_word HTML page");
         }
         return xml.substring(0, htmlEnd)
-                + "<pageNavigator columns=\"" + columns + "\" " + attributes + "/>"
+                + "<pageNavigator includeElements=\"" + includeElements + "\" " + attributes + "/>"
                 + xml.substring(htmlEnd);
     }
 

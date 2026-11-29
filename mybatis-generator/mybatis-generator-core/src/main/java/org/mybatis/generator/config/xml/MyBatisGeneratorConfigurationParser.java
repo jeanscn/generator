@@ -1439,26 +1439,29 @@ public class MyBatisGeneratorConfigurationParser {
         }
 
         Properties attributes = parseAttributes(node);
-        String columns = attributes.getProperty("columns");
-        if (!stringHasValue(columns)) {
-            throw new IllegalArgumentException("generateHtml.pageNavigator 的 columns 不能为空");
+        if (attributes.getProperty("columns") != null) {
+            throw new IllegalArgumentException("generateHtml.pageNavigator 已移除 columns 属性，请改用 includeElements");
+        }
+        String includeElements = attributes.getProperty("includeElements");
+        if (!stringHasValue(includeElements)) {
+            throw new IllegalArgumentException("generateHtml.pageNavigator 的 includeElements 不能为空");
         }
 
-        List<String> columnNames = new ArrayList<>();
-        Set<String> uniqueColumns = new HashSet<>();
-        for (String value : columns.split(",", -1)) {
-            String column = value.trim();
-            if (!stringHasValue(column)) {
-                throw new IllegalArgumentException("generateHtml.pageNavigator.columns 含有空列名");
+        List<String> elements = new ArrayList<>();
+        Set<String> uniqueElements = new HashSet<>();
+        for (String value : includeElements.split(",", -1)) {
+            String element = value.trim();
+            if (!stringHasValue(element)) {
+                throw new IllegalArgumentException("generateHtml.pageNavigator.includeElements 含有空元素");
             }
-            if (!uniqueColumns.add(column)) {
-                throw new IllegalArgumentException("generateHtml.pageNavigator.columns 不允许重复列：" + column);
+            if (!uniqueElements.add(element)) {
+                throw new IllegalArgumentException("generateHtml.pageNavigator.includeElements 不允许重复元素：" + element);
             }
-            columnNames.add(column);
+            elements.add(element);
         }
 
         PageNavigatorConfiguration configuration = new PageNavigatorConfiguration();
-        configuration.setColumns(columnNames);
+        configuration.setIncludeElements(elements);
 
         String title = attributes.getProperty("title");
         if (title != null) {

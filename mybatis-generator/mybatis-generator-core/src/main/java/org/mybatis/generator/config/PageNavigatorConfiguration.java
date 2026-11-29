@@ -15,7 +15,8 @@ import java.util.List;
 @Setter
 public class PageNavigatorConfiguration {
 
-    private List<String> columns = new ArrayList<>();
+    /** 导航元素：数据库列名或 groupContainer、上传、审批意见、内置列表的 elementKey，语义同 groupContainer.includeElements。 */
+    private List<String> includeElements = new ArrayList<>();
 
     private String title = "";
 

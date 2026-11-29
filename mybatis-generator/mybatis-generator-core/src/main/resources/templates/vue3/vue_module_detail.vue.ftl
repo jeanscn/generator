@@ -61,7 +61,7 @@
         ],
         anchors: {
             <#list pageNavItems as item>
-            "${item.fieldName?js_string}": "${item.id?js_string}"<#if item_has_next>,</#if>
+            "${item.elementId?js_string}": "${item.id?js_string}"<#if item_has_next>,</#if>
             </#list>
         },
         options: {

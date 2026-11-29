@@ -19,6 +19,7 @@ import org.mybatis.generator.internal.util.Mb3GenUtil;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -50,9 +51,7 @@ public final class VueFormLayoutValidator {
         }
         Set<String> formItemColumnIds = formItemColumnIds(table, config);
         Set<String> elementIds = new LinkedHashSet<>(formItemColumnIds);
-        elementIds.addAll(uploadElementIds(config));
-        elementIds.addAll(innerListElementIds(config, table));
-        elementIds.addAll(approvalElementIds(config, table));
+        elementIds.addAll(componentElementLabels(table, config).keySet());
 
         List<String> errors = new ArrayList<>();
         HtmlLayoutDescriptor layout = config.getLayoutDescriptor();
@@ -104,44 +103,38 @@ public final class VueFormLayoutValidator {
                 || EntityAbstractParentEnum.ABSTRACT_PERSISTENCE_LOCK_ENTITY.fields().contains(column.getJavaProperty());
     }
 
-    /** 上传组件表单项 id：elementKey 优先，缺省回退 label（同 FormUtil）。 */
-    private static Set<String> uploadElementIds(HtmlGeneratorConfiguration config) {
-        Set<String> ids = new LinkedHashSet<>();
+    /**
+     * 上传、内置列表、审批意见组件的表单项 id 及显示标签，按配置顺序返回。
+     * 上传 id：elementKey 优先，缺省回退 label（同 FormUtil）；
+     * 内置列表 id：elementKey 优先，缺省按 moduleKeyword_默认页面键_序号 派生（同 VueFormInnerListMetaDesc）；
+     * 审批意见仅收录配置了 elementKey 的组件。
+     */
+    public static Map<String, String> componentElementLabels(AbstractIntrospectedTable table,
+            HtmlGeneratorConfiguration config) {
+        Map<String, String> labels = new LinkedHashMap<>();
         for (HtmlFileAttachmentConfiguration attachment : config.getHtmlFileAttachmentConfiguration()) {
             String id = stringHasValue(attachment.getElementKey()) ? attachment.getElementKey() : attachment.getLabel();
             if (stringHasValue(id)) {
-                ids.add(id);
+                labels.putIfAbsent(id, attachment.getLabel());
             }
         }
-        return ids;
-    }
-
-    /** 内置列表表单项 id：elementKey 优先，缺省按 moduleKeyword_默认页面键_序号 派生（同 VueFormInnerListMetaDesc）。 */
-    private static Set<String> innerListElementIds(HtmlGeneratorConfiguration config, AbstractIntrospectedTable table) {
-        Set<String> ids = new LinkedHashSet<>();
-        if (!table.getRules().isAdditionInnerList(config)) {
-            return ids;
-        }
-        List<HtmlElementInnerListConfiguration> innerLists = config.getHtmlElementInnerListConfiguration();
-        for (int i = 0; i < innerLists.size(); i++) {
-            HtmlElementInnerListConfiguration innerList = innerLists.get(i);
-            ids.add(stringHasValue(innerList.getElementKey()) ? innerList.getElementKey()
-                    : innerList.getModuleKeyword() + "_" + Mb3GenUtil.getDefaultHtmlKey(table) + "_" + (i + 1));
-        }
-        return ids;
-    }
-
-    private static Set<String> approvalElementIds(HtmlGeneratorConfiguration config, AbstractIntrospectedTable table) {
-        Set<String> ids = new LinkedHashSet<>();
-        if (!table.getRules().isGenerateApprovalComment(config)) {
-            return ids;
-        }
-        for (HtmlApprovalCommentConfiguration approval : config.getHtmlApprovalCommentConfigurations()) {
-            if (stringHasValue(approval.getElementKey())) {
-                ids.add(approval.getElementKey());
+        if (table.getRules().isAdditionInnerList(config)) {
+            List<HtmlElementInnerListConfiguration> innerLists = config.getHtmlElementInnerListConfiguration();
+            for (int i = 0; i < innerLists.size(); i++) {
+                HtmlElementInnerListConfiguration innerList = innerLists.get(i);
+                String id = stringHasValue(innerList.getElementKey()) ? innerList.getElementKey()
+                        : innerList.getModuleKeyword() + "_" + Mb3GenUtil.getDefaultHtmlKey(table) + "_" + (i + 1);
+                labels.putIfAbsent(id, innerList.getLabel());
             }
         }
-        return ids;
+        if (table.getRules().isGenerateApprovalComment(config)) {
+            for (HtmlApprovalCommentConfiguration approval : config.getHtmlApprovalCommentConfigurations()) {
+                if (stringHasValue(approval.getElementKey())) {
+                    labels.putIfAbsent(approval.getElementKey(), approval.getLabel());
+                }
+            }
+        }
+        return labels;
     }
 
     /** 按运行时 DFS 先占先得语义校验 includeElements：存在性、重复声明、容器 afterColumn 定位。 */
