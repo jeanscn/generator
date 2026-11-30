@@ -153,6 +153,16 @@
 - **产物侧不手工改**：消费项目按「生成产物不手工改、改模板再重新生成」的口径处理，UI 类存量差异一律回到模板修正，不逐文件改写产物。
 - 固化审计：`VueUiConventionAuditTest` 对全部生成 `.vue` 做零违例断言（写死 size、密度档位间距 px），并在取不到任何 `.vue` 产物时直接判失败以避免空跑通过。修改 vue3 模板后必须执行该测试。
 
+### 8.3 方法体行的花括号转义约定（`addBodyLine`/`MessageFormat`）
+
+`Method.addBodyLine(String, Object...)` 带参重载经 `java.text.MessageFormat.format` 处理模式串，`addBodyLine(String)` 原样写入。生成 Java 语法花括号（`try {`、`}`、`for (...) {` 等）必须按行区分：
+
+- 带参行：字面花括号一律写 `'{'`/`'}'`（MessageFormat 单引号转义），裸写 `{` 会触发 `Unmatched braces in the pattern` 使该表生成整体失败；
+- 无参行：字面花括号直接写 `{`/`}`，写 `'{'` 会被原样输出成非法 Java（`try '{'`）；
+- 占位符只认 `{n}`，同一行混用占位符与语法花括号时仍按带参行规则（占位 `{n}`、转义 `'{'`）。
+
+混用两类写法是本仓已发生过的真实缺陷模式：全部转义会让无参行产出 `'{'` 字面残留，全部裸写会让带参行抛格式化异常。改端点/元素生成器时按逐行签名核对，不凭整体观感批量替换。
+
 ## 9. 数据库建设规范（必须遵守）
 
 - 规范来源：依赖包 `com.vgosoft:vgosoft-core-db`。
@@ -185,6 +195,15 @@
   - 不要直接假设裸写 `-Dxxx=yyy` 在当前 shell 下总是会被原样传递。
 - 仓库存在 Maven 版本门槛校验；若构建被 `maven-enforcer-plugin` 拦截，不要重复尝试同一条命令，先判断是环境版本问题还是代码问题。
 - Git 命令使用非交互模式，并显式禁用分页，例如 `git --no-pager diff`。
+
+### 11.1 core 改动后的安装与受控再生成操作（必须遵守）
+
+本仓已发生过"改动已编译但生成行为不变"的双重遮蔽事故，以下规程不可省略：
+
+1. **再生成必须在宿主模块目录内执行**：`generatorConfig.xml` 中 `targetProject="src/main/java"` 等相对路径按**进程工作目录**解析。必须 `cd` 到承载配置的宿主模块（如 `tmri-serv/`）后执行 `mvn -o mybatis-generator:generate`；在仓库根目录以 `-pl` 方式执行会把 Java 产物解析到根目录下不存在的路径，全部 Java 产物经 `ShellException` 静默跳过（日志仅有 `The specified target project directory src/main/java does not exist` 警告），而前端/SQL/资源产物按各自配置照常落盘——"BUILD SUCCESS"不代表 Java 产物已生成。核验口径：日志中 `Saving file *.java` 计数与目标文件时间戳。
+2. **core 与 Maven 插件必须双双 `clean install`**：`mybatis-generator-maven-plugin` 的发布产物是 `bnd-process` 产出的自包含 fat jar，**内嵌全部 codegen/core 类**。core 改动后仅安装 core 无效，插件 jar 内嵌旧类会静默遮蔽新代码（表现为新逻辑零执行、新日志零输出）。固定操作：`mvn -o -pl mybatis-generator-core,mybatis-generator-maven-plugin clean install`。不可省略 `clean`——插件模块自身源码未变时增量构建可能不重建 fat jar。
+3. **安装后二进制核验**：怀疑类路径遮蔽时，用 `unzip -p <本地仓插件jar> org/mybatis/generator/codegen/.../XxxGenerator.class | grep <本次新增标记>` 直接确认内嵌类版本，不要只看 install 成功日志。
+4. **Nexus 配置无需调整**：本地链调一律 `-o` 离线，以本地仓安装结果为准；下游若按 SNAPSHOT 从 Nexus 解析，需 `mvn deploy` 对应版本后消费，或由消费侧也以本地安装优先。问题在安装/工作目录操作口径，不在仓库侧配置。
 
 ## 12. 本地验收连接配置
 
