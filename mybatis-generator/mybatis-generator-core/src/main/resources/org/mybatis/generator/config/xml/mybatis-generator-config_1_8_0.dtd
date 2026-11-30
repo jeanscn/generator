@@ -1944,6 +1944,7 @@
                 importIncludeColumns CDATA #IMPLIED
                 importExcludeColumns CDATA #IMPLIED
                 importIgnoreFields CDATA #IMPLIED
+                importRequiredParams CDATA #IMPLIED
                 maxInputBytes CDATA #IMPLIED
                 maxExpandedBytes CDATA #IMPLIED
                 maxEntryBytes CDATA #IMPLIED

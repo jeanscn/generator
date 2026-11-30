@@ -27,48 +27,48 @@ class ExcelImportWorkflowGenerationTest {
             + "maxInputBytes=\"1048576\" maxExpandedBytes=\"8388608\" maxEntryBytes=\"4194304\" "
             + "maxZipEntries=\"100\" maxRows=\"100\" maxErrorMessages=\"50\"/>";
 
-    /** 启用独立工作流后应生成受限解析、业务策略钩子及事务确认服务。 */
+    /** 启用独立工作流后应生成预览端点、直写端点、共享有界解析与监听器工厂钩子。 */
     @Test
-    void generatesBoundedPreviewAndTransactionalBusinessHooksWhenEnabled() throws Exception {
+    void generatesPreviewAndDirectImportWithSharedParseAndListenerHook() throws Exception {
         Configuration configuration = parseWithWorkflow(false);
         Map<String, String> generated = generate(configuration);
 
         String controller = generated.values().stream()
-                .filter(source -> source.contains("import/preview") && source.contains("import/confirm"))
+                .filter(source -> source.contains("import/preview") && source.contains("parseExcelImport(file, param)"))
                 .findFirst().orElseThrow();
         assertThat(controller)
                 .contains("previewExcelImport(file)", "MediaType.MULTIPART_FORM_DATA_VALUE",
-                        "@RequestPart(\"file\")", "@RequestPart(\"request\")",
-                        "VgoFesodSheet.readBounded",
-                        "new VgoFesodSheet.ImportReadLimits(1048576L, 8388608L, 4194304L, 100, 100, 50)",
-                        "confirmExcelImport(request, parsed.rows(), parsed.fileSha256())")
-                .doesNotContain("VgoFesodSheet.read(");
+                        "@RequestPart(\"file\")",
+                        "parseExcelImport(file, param)",
+                        "parsed.errors()",
+                        "insertOrUpdate(",
+                        "saveMultipartFileToLocal(\"upload\", file)")
+                .doesNotContain("import/confirm", "@RequestPart(\"request\")",
+                        "confirmExcelImport", "VgoFesodSheet.read(");
         assertThat(controller)
                 .contains("import com.vgosoft.core.adapter.web.respone.ResponseResult;")
                 .doesNotContain("import com.vgosoft.core.adapter.ResponseResult;");
 
         String service = generated.values().stream()
-                .filter(source -> source.contains("createExcelImportPreview"))
+                .filter(source -> source.contains("createExcelImportReadListener"))
                 .findFirst().orElseThrow();
         assertThat(service)
                 .contains("new VgoFesodSheet.ImportReadLimits(1048576L, 8388608L, 4194304L, 100, 100, 50)",
-                        "createExcelImportPreview(parsed.rows(), parsed.fileSha256())",
-                        "doConfirmExcelImport(request, rows, fileSha256)",
-                        "rows.size() > 100",
-                        "fileSha256.matches(\"[0-9a-f]{64}\")",
-                        "@Transactional(rollbackFor = Exception.class, isolation = Isolation.READ_COMMITTED)",
-                        "请在业务服务子类中实现 Excel 导入预览策略",
-                        "请在业务服务子类中实现 Excel 导入确认策略");
+                        "createExcelImportReadListener(param)",
+                        "createExcelImportPreview(parsed.rows(), parsed.errors())",
+                        "preview.setRows(rows)",
+                        "preview.setErrors(errors)",
+                        "return new DefaultReadListener<>()")
+                .doesNotContain("confirmExcelImport", "doConfirmExcelImport", "fileSha256");
 
         String serviceContract = generated.values().stream()
                 .filter(source -> source.contains("previewExcelImport(MultipartFile file)")
                         && !source.contains("VgoFesodSheet.readBounded"))
                 .findFirst().orElseThrow();
         assertThat(serviceContract)
-                .contains("confirmExcelImport(VgoExcelImportConfirmVo request, List<",
-                        "String fileSha256")
-                .doesNotContain("ImportReadLimits limits");
-        for (String methodName : List.of("previewExcelImport", "confirmExcelImport")) {
+                .contains("parseExcelImport(MultipartFile file, ")
+                .doesNotContain("confirmExcelImport", "VgoExcelImportConfirmVo");
+        for (String methodName : List.of("previewExcelImport", "parseExcelImport")) {
             String contractSignature = serviceContract.lines()
                     .map(String::trim)
                     .filter(line -> line.contains(" " + methodName + "(") && line.endsWith(";"))
@@ -80,19 +80,17 @@ class ExcelImportWorkflowGenerationTest {
             assertThat(source).contains("import org.springframework.web.multipart.MultipartFile;",
                     "import java.io.IOException;",
                     "import java.util.List;",
-                    "import com.vgosoft.plugins.excel.pojo.vo.VgoExcelImportConfirmVo;",
                     "import com.vgosoft.plugins.excel.pojo.vo.VgoExcelImportPreviewVo;",
-                    "import com.vgosoft.plugins.excel.pojo.vo.VgoExcelImportResultVo;",
                     "previewExcelImport(MultipartFile file) throws IOException");
         }
     }
 
-    /** 新工作流与旧 excelVo 同时启用时保留导出能力，但不生成逐行 upsert 导入端点。 */
+    /** 新工作流与旧 excelVo 同时启用时保留导出能力，直写端点按新契约生成（经共享解析）。 */
     @Test
-    void keepsLegacyExportButSuppressesDirectImportWhenBothFeaturesAreEnabled() throws Exception {
+    void keepsLegacyExportAndGeneratesDirectImportWhenBothFeaturesAreEnabled() throws Exception {
         Map<String, String> generated = generate(parseWithWorkflow(true));
         String controller = generated.values().stream()
-                .filter(source -> source.contains("import/preview") && source.contains("import/confirm"))
+                .filter(source -> source.contains("import/preview") && source.contains("parseExcelImport(file, param)"))
                 .findFirst().orElseThrow();
         assertThat(controller)
                 .contains("exportPost")
@@ -114,7 +112,7 @@ class ExcelImportWorkflowGenerationTest {
                         "ResponseResult<Integer> importSensitiveWord");
     }
 
-    /** Sensitive 工作流显式启用后只生成两阶段入口，不恢复旧式逐行 upsert。 */
+    /** Sensitive 工作流显式启用后生成预览与新契约直写端点，不恢复旧式监听器钩子。 */
     @Test
     void keepsOnlyExplicitWorkflowImportForSensitiveTables() throws Exception {
         Map<String, String> generated = generate(parse(
@@ -123,8 +121,8 @@ class ExcelImportWorkflowGenerationTest {
                 .filter(source -> source.contains("class AbstractSensitiveWordController"))
                 .findFirst().orElseThrow();
         assertThat(controller)
-                .contains("import/preview", "import/confirm", "exportPost")
-                .doesNotContain("VgoFesodSheet.read(", "insertOrUpdate(", "getImportReadListener(");
+                .contains("import/preview", "exportPost", "parseExcelImport(file, param)")
+                .doesNotContain("import/confirm", "VgoFesodSheet.read(", "getImportReadListener(");
     }
 
     /** 非 Sensitive 表继续生成既有 excelVo 直接导入和 upsert 兜底，保持默认兼容。 */
@@ -168,6 +166,7 @@ class ExcelImportWorkflowGenerationTest {
         Map<String, String> generated = generate(parse(consumerXmlWithoutWorkflow()));
         assertThat(generated.values())
                 .noneMatch(source -> source.contains("previewExcelImport")
+                        || source.contains("parseExcelImport")
                         || source.contains("confirmExcelImport")
                         || source.contains("import/preview")
                         || source.contains("import/confirm"));
@@ -180,7 +179,7 @@ class ExcelImportWorkflowGenerationTest {
         assertThat(generated.values()).anyMatch(source -> source.contains("externalReference"));
         String controller = generated.values().stream()
                 .filter(source -> source.contains("SensitiveWordExcelImportVo")
-                        && source.contains("import/preview") && source.contains("import/confirm"))
+                        && source.contains("import/preview") && source.contains("parseExcelImport(file, param)"))
                 .findFirst().orElseThrow();
 
         assertThat(controller)

@@ -245,42 +245,44 @@ public class ServiceMethods {
     }
 
     /**
-     * 构建接口与实现共用的 Excel 导入确认签名及依赖。
+     * 构建接口与实现共用的 Excel 导入有界解析签名及依赖。
+     * 预览与直写端点共用：解析经 {@code createExcelImportReadListener} 钩子产物执行，
+     * 结构化行错误随结果返回、由调用方决策。
      *
      * @param parentElement 目标编译单元
      * @param isAbstract    是否为接口方法
-     * @return 不含方法体的确认方法
+     * @return 不含方法体的解析方法
      */
-    public Method getConfirmExcelImportMethod(CompilationUnit parentElement, boolean isAbstract) {
+    public Method getParseExcelImportMethod(CompilationUnit parentElement, boolean isAbstract) {
         FullyQualifiedJavaType importVo = introspectedTable.getTableConfiguration()
                 .getVoGeneratorConfiguration().getVoExcelImportWorkflowConfiguration().getExcelImportType();
-        FullyQualifiedJavaType confirmType =
-                new FullyQualifiedJavaType("com.vgosoft.plugins.excel.pojo.vo.VgoExcelImportConfirmVo");
-        FullyQualifiedJavaType resultType =
-                new FullyQualifiedJavaType("com.vgosoft.plugins.excel.pojo.vo.VgoExcelImportResultVo");
-        FullyQualifiedJavaType rowsType = FullyQualifiedJavaType.getNewListInstance();
-        rowsType.addTypeArgument(importVo);
-        Method method = new Method("confirmExcelImport");
+        FullyQualifiedJavaType parseResultType =
+                new FullyQualifiedJavaType("com.vgosoft.plugins.excel.service.VgoFesodSheet.BoundedReadResult");
+        parseResultType.addTypeArgument(importVo);
+        FullyQualifiedJavaType multipartFile = new FullyQualifiedJavaType("org.springframework.web.multipart.MultipartFile");
+        FullyQualifiedJavaType ioException = new FullyQualifiedJavaType("java.io.IOException");
+        Method method = new Method("parseExcelImport");
         method.setVisibility(JavaVisibility.PUBLIC);
         method.setAbstract(isAbstract);
-        method.setReturnType(resultType);
-        Parameter request = new Parameter(confirmType, "request");
-        request.setRemark("导入预览确认凭证");
-        method.addParameter(request);
-        Parameter rows = new Parameter(rowsType, "rows");
-        rows.setRemark("确认时重新解析得到的有界导入行");
-        method.addParameter(rows);
-        method.setReturnRemark("导入结果");
-        Parameter fileSha256 = new Parameter(FullyQualifiedJavaType.getStringInstance(), "fileSha256");
-        fileSha256.setRemark("重新上传文件的 SHA-256 摘要");
-        method.addParameter(fileSha256);
+        method.setReturnType(parseResultType);
+        Parameter file = new Parameter(multipartFile, "file");
+        file.setRemark("待解析的 Excel 文件");
+        method.addParameter(file);
+        Parameter param = new Parameter(importVo, "param");
+        param.setRemark("导入初始化参数（如主表关联标识），可为空对象");
+        method.addParameter(param);
+        method.addException(ioException);
+        method.setExceptionRemark("文件读取或 Excel 解析失败");
+        method.setReturnRemark("有界解析结果（导入行、结构化行错误、文件摘要）");
         context.getCommentGenerator().addMethodJavaDocLine(method, isAbstract
-                ? "重新解析文件并确认、原子提交 Excel 导入预览"
-                : "在事务边界内调用业务策略确认并提交 Excel 导入");
+                ? "按配置限额解析 Excel 导入文件并返回结构化解析结果"
+                : "按配置限额经导入监听器解析 Excel 文件");
         parentElement.addImportedType(importVo);
-        parentElement.addImportedType(confirmType);
-        parentElement.addImportedType(resultType);
-        parentElement.addImportedType(rowsType);
+        parentElement.addImportedType(multipartFile);
+        parentElement.addImportedType(ioException);
+        parentElement.addImportedType(parseResultType);
+        parentElement.addImportedType(
+                new FullyQualifiedJavaType("com.vgosoft.plugins.excel.service.VgoFesodSheet"));
         return method;
     }
 

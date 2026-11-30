@@ -358,7 +358,7 @@ DTD 属性仍为 `#IMPLIED`，仅当前 `mybatis-generator-config_1_8_0.dtd` 增
 
 > 开关语义：未配置 `sensitiveCheck`，或所有声明均为 `enable=false`，不会触发上述阻止检查，也不会生成任何敏感相关内容。
 
-当至少一个 `sensitiveCheck` 声明启用时，创建 Controller 不生成单条新增/更新失败后的 `insertOrUpdate` 兜底，并且 `excelVo` 不生成旧式逐行 upsert 导入端点；原始单条写结果沿既有失败响应返回。非 Sensitive 表的默认输出不变。需要导入时必须显式配置 `<excelImport generate="true">`，由两阶段预览/确认接点承载，且业务 Service 钩子实现及通过消费验收后才可用；导出及模板能力不受此限制。
+当至少一个 `sensitiveCheck` 声明启用时，创建 Controller 不生成单条新增/更新失败后的 `insertOrUpdate` 兜底，并且 `excelVo` 不生成旧式逐行 upsert 导入端点；原始单条写结果沿既有失败响应返回。非 Sensitive 表的默认输出不变。需要导入时必须显式配置 `<excelImport generate="true">`，由预览/直写双端点工作流承载，且业务监听器钩子实现及通过消费验收后才可用；导出及模板能力不受此限制。
 
 实体生成 `com.vgosoft.core.annotation.sensitive` 包的 `SensitiveCheck`/策略/内容类型 import；仅实体字段生成规则注解，不在 VO 中复制可被客户端覆盖的策略。
 
@@ -581,7 +581,7 @@ for (Class<?> type = entityClass; type != null && type != Object.class; type = t
 | `requestVo` | 查询参数 VO | 支持分页参数和查询片段。 |
 | `viewVo` | 列表/详情 VO 与视图元数据 | 控制 ViewVo 字段及列表列、查询/过滤、默认排序和菜单元数据；详见第 5.3 节。 |
 | `excelVo` | 导入导出 VO | 导入字段与导入流程见第 5.1 节，导出字段与接口见第 5.2 节。 |
-| `excelImport` | 两阶段 Excel 导入工作流 | 独立 opt-in；资源限制、预览/确认端点及业务 Service 钩子见第 5.1.1 节。 |
+| `excelImport` | Excel 导入工作流（预览+直写） | 独立 opt-in；资源限制、双端点及监听器钩子契约见第 5.1.1 节。 |
 | `generateCachePo` | 缓存 PO | 常用于字典值映射。 |
 | `overridePropertyValue` | 值转换字段 | 生成 `Text`/展示字段或注解映射。 |
 | `additionalProperty` | 附加属性 | 给 VO 增加新字段。 |
@@ -619,7 +619,7 @@ for (Class<?> type = entityClass; type != null && type != Object.class; type = t
 
 **默认导入边界：** 当前生成的 `POST import` 保存上传文件到本地 `upload` 路径后解析 Excel，再将行映射为 Entity 并逐条调用 `insertOrUpdate`；成功数按实际成功项计数。因此它可能更新已有数据，且代码没有为整份文件提供全有或全无事务保证，某些行成功、其他行失败时已成功行不会因该接口而自动回滚。默认配置也没有通过上述字段属性定义预览/确认、仅新增、业务级重复检查、文件/行数限制或预览过期控制；不能把通用导入端点直接当作这些业务契约的实现。需要预览后确认、严格整批原子性或特定业务校验时，应先设计可验证的共享生成器扩展契约和业务实现，不要仅开启 `excelVo`。
 
-### 5.1.1 显式两阶段 Excel 导入工作流
+### 5.1.1 显式 Excel 导入工作流（预览 + 直写双端点）
 
 `excelImport` 是与 `excelVo` 分离、默认关闭的导入工作流配置。启用时仍须启用父级 `<generateVo generate="true">`，并生成 Java Controller、Service 及 Service 实现；当前 `mybatis-generator-config_1_8_0.dtd` 中的全部资源限制均为必填正数。`maxInputBytes` 不能超过 `Integer.MAX_VALUE`，`maxEntryBytes` 不能超过 `maxExpandedBytes`：
 
@@ -628,6 +628,7 @@ for (Class<?> type = entityClass; type != null && type != Object.class; type = t
     <excelImport generate="true"
                  importIncludeColumns="code,name,category_id"
                  importIgnoreFields="id,version"
+                 importRequiredParams="categoryId"
                  maxInputBytes="10485760"
                  maxExpandedBytes="52428800"
                  maxEntryBytes="10485760"
@@ -639,15 +640,17 @@ for (Class<?> type = entityClass; type != null && type != Object.class; type = t
 
 限制值必须由使用方根据上传并发、内存预算和业务容量显式确定；示例值不是通用安全默认值。`VgoFesodSheet` 会按原始文件字节上限暂存文件，因此 `maxInputBytes` 同时是单个导入文件的内存上限。ZIP 展开字节、单条目字节和条目数限制作用于 XLSX 预检；数据行数和解析错误条数由有界读取器限制。当前 Excel 插件的有界接口仅接受 XLS/XLSX 文件签名。
 
-`importIncludeColumns` / `importExcludeColumns` 使用数据库物理列名，`importIgnoreFields` 使用 Java 属性名；筛选及全局 VO 排除规则与 `excelVo` 导入 VO 一致。`excelImport` 生成独立工作流使用的 `<Entity>ExcelImportVo`、映射方法、导入模板和两个 Controller 端点：`POST import/preview` 与 `POST import/confirm` 均为 multipart；确认请求的 `file` 部分携带待复核文件，`request` 部分携带 JSON 预览凭证。两个端点沿用导入权限及系统日志声明。业务层必须依赖提供 `VgoFesodSheet.readBounded` 和 `com.vgosoft.plugins.excel.pojo.vo` 导入 DTO 的 Excel 插件版本。
+`importIncludeColumns` / `importExcludeColumns` 使用数据库物理列名，`importIgnoreFields` 使用 Java 属性名，`importRequiredParams` 使用 Java 属性名（可选，逗号分隔）；筛选及全局 VO 排除规则与 `excelVo` 导入 VO 一致。`excelImport` 生成独立工作流使用的 `<Entity>ExcelImportVo`、映射方法、导入模板和两个 Controller 端点：`POST import/preview`（行级预览，结果返回不写库）与 `POST import`（一次性直写，行错误非空时整体失败）均为 multipart，沿用导入权限及系统日志声明。业务层必须依赖提供 `VgoFesodSheet.readBounded`、`BoundedReadResult.errors` 结构化错误和 `com.vgosoft.plugins.excel.pojo.vo` 导入 DTO 的 Excel 插件版本。
 
-两阶段导入模板沿用第 5.1 节相同的 `tips` 批注、物理列注释回退及固定枚举下拉规则，不另增模板配置项。两种模板均由字段名对齐 Excel 表头，`@ExcelIgnore`/`importIgnoreFields` 排除的字段不接收元数据；固定枚举下拉候选值须与导入 VO 接受的实际值一致。说明来源、动态数据源和非物理附加字段边界见第 5.1 节。
+导入模板沿用第 5.1 节相同的 `tips` 批注、物理列注释回退及固定枚举下拉规则，不另增模板配置项。两种模板均由字段名对齐 Excel 表头，`@ExcelIgnore`/`importIgnoreFields` 排除的字段不接收元数据；固定枚举下拉候选值须与导入 VO 接受的实际值一致。说明来源、动态数据源和非物理附加字段边界见第 5.1 节。
 
-生成的 Service 接口包含 `previewExcelImport(MultipartFile)` 与 `confirmExcelImport(VgoExcelImportConfirmVo, List<EntityExcelImportVo>, String)`。预览入口由 Service 基类按配置构造 `ImportReadLimits` 并调用有界解析，再委托 `createExcelImportPreview(rows, fileSha256)`。确认 Controller 在进入事务 Service 前按相同配置有界解析重新上传的文件，并将凭证、解析行及 SHA-256 摘要传入 Service；确认 Service 使用 `READ_COMMITTED`、`rollbackFor = Exception.class` 的事务包装，校验凭证、行数及摘要格式后委托 `doConfirmExcelImport(request, rows, fileSha256)`。两个受保护业务钩子默认明确抛出 `UnsupportedOperationException`，业务子类必须实现预览校验/凭证签发与确认提交逻辑；确认钩子应核对重新上传文件及行摘要，并在失败时抛出异常以使整批业务写入回滚。只重写受保护钩子，不要重写公开事务包装方法。事务仍依赖通过 Spring 代理从外部调用，生成器不替业务实现预览所有权、令牌过期/一次性消费、revision 校验或具体数据写入。
+生成的 Service 接口包含 `previewExcelImport(MultipartFile)` 与 `parseExcelImport(MultipartFile, EntityExcelImportVo param)`：后者为预览/直写共用的有界解析入口，按配置构造 `ImportReadLimits` 并调用 `VgoFesodSheet.readBounded`，监听器取自受保护工厂钩子 `createExcelImportReadListener(param)`——默认返回无业务处理的裸 `DefaultReadListener`，业务子类只重写该钩子即可为两个端点同时注入校验/转换逻辑，无需重写公开方法。监听器恒定收集结构化行错误（`DefaultReadListener` 的 `recordError(rowNumber, field, message)` 或既有 `errorMsg` 字符串按「第N行」前缀兜底解析），不抛出；行错误经 `BoundedReadResult.errors` 返回，由端点决策。
 
-生成器内部由 `ServiceMethods.getPreviewExcelImportMethod`、`getConfirmExcelImportMethod` 统一构建方法签名、参数说明、异常声明及依赖导入；`JavaServiceGenerator` 使用接口模式，`ExcelImportWorkflowElement` 使用实现模式，再补充覆盖注解、事务注解及方法体。业务扩展钩子仍由 `ExcelImportWorkflowElement` 生成，配置与对外契约不变。
+预览入口 `previewExcelImport` 调用共享解析后委托 `createExcelImportPreview(rows, errors)` 组装 `VgoExcelImportPreviewVo`（默认直接返回行与错误，不签发凭证）；业务子类仅在有额外预览加工需求时重写该钩子。直写端点先按 `importRequiredParams` 逐个校验 `param` 中非空关联参数（未配置时可从其他表 `htmlElementInnerList` 的 `sourceBeanName`+`relationField` 引用自动推导，显式配置优先），再共享解析：`errors` 非空即整体失败不写库，通过后逐实体 `insertOrUpdate` 并返回成功计数，保持旧直导响应契约。`ExcelImportVo` 还会按与 ViewVo 同一套「描述符→转换属性」推导生成 `@Dict`/`@DictData` 等注解的同名显示属性（标注 `@ExcelIgnore`），使预览/直写响应序列化时与查询管线同口径解析显示值；描述符表达不了的特殊转换字段由业务监听器手工回填。
 
-未配置或关闭 `excelImport` 时，非 Sensitive 表既有 `excelVo` 输出不变。Sensitive 启用时，即使未配置两阶段工作流，旧的逐行 `POST import` 也会被抑制；`excelVo` 的导出及模板能力保留。只有显式启用 `excelImport` 才生成两阶段预览/确认端点。若同时启用 `excelVo` 和 `excelImport`，Excel 导出能力仍由 `excelVo` 提供，旧的逐行 `POST import` 一律被抑制，避免同一资源同时暴露不具备事务保证的直接导入和两阶段工作流。缺少任一必需限额、限额非正数或边界不一致时，配置解析/校验明确失败，不使用安全形态未知的默认值。
+生成器内部由 `ServiceMethods.getPreviewExcelImportMethod`、`getParseExcelImportMethod` 统一构建方法签名、参数说明、异常声明及依赖导入；`JavaServiceGenerator` 使用接口模式，`ExcelImportWorkflowElement` 使用实现模式，再补充覆盖注解及方法体。业务扩展钩子仍由 `ExcelImportWorkflowElement` 生成，配置与对外契约不变。
+
+未配置或关闭 `excelImport` 时，非 Sensitive 表既有 `excelVo` 输出不变。Sensitive 启用时，即使未配置导入工作流，旧的逐行 `POST import` 也会被抑制；`excelVo` 的导出及模板能力保留。只有显式启用 `excelImport` 才生成 `import/preview` 与新契约 `import` 端点。若同时启用 `excelVo` 和 `excelImport`，Excel 导出能力仍由 `excelVo` 提供，旧式逐行 upsert 导入实现被替换为共用有界解析与结构化错误契约的新直写端点。缺少任一必需限额、限额非正数或边界不一致时，配置解析/校验明确失败，不使用安全形态未知的默认值。
 
 ### 5.2 个性化导出接口与接入
 
@@ -714,7 +717,7 @@ for (Class<?> type = entityClass; type != null && type != Object.class; type = t
 
 上述是覆盖面建议，不改变前面的约束：三个集合仍须各自显式列出、互不推导；`fuzzyColumns` 仍只配字符型字段；`queryColumns` / `filterColumns` 的列名都须与 RequestVo 及后端列表查询实现一致。
 
-`toolbar="WF_IMPORT"` 可配置主列表两阶段 Excel 导入按钮（生成 ID：`top-custom-wf-import`）；内嵌列表可用 `vxeListButtons="INNER_WF_IMPORT"` 配置对应按钮（生成 ID：`inner-list-wf-import`）。两者沿用各自默认 handler，并标记为可配置操作。它们只提供操作元数据和快速配置入口，不实现前端预览/确认交互，也不会自动调用 `import/preview`、`import/confirm`；运行时须由宿主或业务前端实现对应交互。不要把新 ID 与旧 `IMPORT` / `INNER_IMPORT` 同时配置在同一列表并假定旧导入弹窗会处理新工作流。
+`toolbar="WF_IMPORT"` 可配置主列表导入工作流按钮（生成 ID：`top-custom-wf-import`）；内嵌列表可用 `vxeListButtons="INNER_WF_IMPORT"` 配置对应按钮（生成 ID：`inner-list-wf-import`）。两者沿用各自默认 handler，并标记为可配置操作。它们只提供操作元数据和快速配置入口，不实现前端预览/提交交互，也不会自动调用 `import/preview`、`import`；运行时须由宿主或业务前端实现对应交互。不要把新 ID 与旧 `IMPORT` / `INNER_IMPORT` 同时配置在同一列表并假定旧导入弹窗会处理新工作流。
 
 属性解析成功不等于进入默认视图注解。当前 `ViewMetaAnnotationPlugin` 显式传递 `tableType`、合计行、表单打开方式、`showActionColumn`、`defaultSort`、`indexColumn`、查询/过滤与按钮描述、分类树 URL、包含/排除列、类名及路由；默认显示及列顺序写入字段级 `@ViewColumnMeta`。`listKey`、`title`、`size`、`enablePager`、固定列属性、`showRowNumber` 等没有被该插件传入默认 `ViewTableMeta`；`title` 会独立用于生成菜单标题。不要只依据 DTD 声明推断实际产物。
 
@@ -1699,7 +1702,7 @@ Parser 还读取 approvalComment 的 span（默认 24），但当前 DTD 未声�
 | `editMode` | 行/单元格/禁编辑 | `row` | vue3 | row/cell/none；不等于保存接口权限。 |
 | `editableFields` | 可编辑字段 | 空集合 | vue3 | 逗号分隔；与来源 VO 字段对齐。 |
 | `enablePager` | 分页 | `false` | vue3 | 不是主列表 viewVo 的分页配置。 |
-| `vxeListButtons` | 工具栏动作键 | 空列表 | vue3 | 逗号分隔，输出 toolbarActions；`INNER_IMPORT` 为旧导入操作，`INNER_WF_IMPORT` 只声明两阶段导入操作元数据，不实现预览/确认交互。 |
+| `vxeListButtons` | 工具栏动作键 | 空列表 | vue3 | 逗号分隔，输出 toolbarActions；`INNER_IMPORT` 为旧导入操作，`INNER_WF_IMPORT` 只声明导入工作流操作元数据，不实现预览/导入交互。 |
 | `actionColumn` | 行操作动作键 | 空列表 | vue3 | 逗号分隔，输出 columnActions；可配子 htmlButton。 |
 | `showActionColumn` | 行操作列显示策略 | `default` | vue3 | **当前 VueFormInnerListMetaDesc 未复制/输出此字段**，不能保证生效。 |
 | `actionColumnWidth` | 操作列宽度 | 未设置 | vue3 | 作为字符串进入元数据。 |

@@ -13,10 +13,12 @@ import org.mybatis.generator.api.dom.java.InitializationBlock;
 import org.mybatis.generator.api.dom.java.Interface;
 import org.mybatis.generator.api.dom.java.JavaVisibility;
 import org.mybatis.generator.api.dom.java.TopLevelClass;
+import org.mybatis.generator.config.OverridePropertyValueGeneratorConfiguration;
 import org.mybatis.generator.config.VoExcelGeneratorConfiguration;
 import org.mybatis.generator.config.VoExcelImportWorkflowConfiguration;
 import org.mybatis.generator.config.VoAdditionalPropertyGeneratorConfiguration;
 import org.mybatis.generator.custom.ConstantsUtil;
+import org.mybatis.generator.custom.enums.ModelClassTypeEnum;
 
 import com.vgosoft.tool.core.VCollectionUtil;
 
@@ -96,6 +98,13 @@ public class VoExcelImportGenerator extends AbstractVoGenerator {
             }
         }
 
+        /*
+         * 显示字段：复用 ViewVo 同一套"描述符→转换属性"推导（buildOverrideColumn），
+         * 为源列已入 VO 的字段生成带 @Dict/@DictData 等注解的同名显示属性并标 @ExcelIgnore，
+         * 使预览/直写响应序列化时与查询管线同口径解析显示值。
+         */
+        addDisplayFields(excelImportVoClass, voExcelGeneratorConfiguration, importWorkflow);
+
         //静态代码块
         if (!initColumns.isEmpty()) {
             InitializationBlock initializationBlock = new InitializationBlock(false);
@@ -114,5 +123,52 @@ public class VoExcelImportGenerator extends AbstractVoGenerator {
         mappingsInterface.addMethod(addMappingMethod(excelImportVoClass.getType(), entityType, true, VoGeneratorUtil.auditIgnoreFields()));
 
         return excelImportVoClass;
+    }
+
+    /**
+     * 为导入 VO 生成显示属性：转换属性配置优先取 excelVo 配置池（描述符派生配置的
+     * 常规落点），为空时回退 viewVo、voModel 同名池；仅保留源列已在本 VO 中的
+     * 显示字段，避免解析时引用缺失的 source 属性。
+     */
+    private void addDisplayFields(TopLevelClass excelImportVoClass,
+                                  VoExcelGeneratorConfiguration voExcelGeneratorConfiguration,
+                                  boolean importWorkflow) {
+        List<OverridePropertyValueGeneratorConfiguration> overridePropertyConfigurations =
+                voExcelGeneratorConfiguration == null ? List.of()
+                        : voExcelGeneratorConfiguration.getOverridePropertyConfigurations();
+        if (overridePropertyConfigurations.isEmpty()
+                && voGeneratorConfiguration.getVoViewConfiguration() != null) {
+            overridePropertyConfigurations = voGeneratorConfiguration.getVoViewConfiguration()
+                    .getOverridePropertyConfigurations();
+        }
+        if (overridePropertyConfigurations.isEmpty()
+                && voGeneratorConfiguration.getVoModelConfiguration() != null) {
+            overridePropertyConfigurations = voGeneratorConfiguration.getVoModelConfiguration()
+                    .getOverridePropertyConfigurations();
+        }
+        if (overridePropertyConfigurations.isEmpty()) {
+            return;
+        }
+        List<OverridePropertyValueGeneratorConfiguration> relevant = overridePropertyConfigurations.stream()
+                .filter(configuration -> introspectedTable.getColumn(configuration.getSourceColumnName())
+                        .map(column -> excelImportVoClass.getFields().stream()
+                                .anyMatch(field -> field.getName().equals(column.getJavaProperty())))
+                        .orElse(false))
+                .toList();
+        if (relevant.isEmpty()) {
+            return;
+        }
+        List<Field> displayFields = voGenService.buildOverrideColumn(relevant, excelImportVoClass,
+                ModelClassTypeEnum.excelVoClass);
+        for (Field displayField : displayFields) {
+            displayField.addAnnotation("@ExcelIgnore");
+            if (displayField.getInitializationString().isPresent()) {
+                displayField.addAnnotation("@Builder.Default");
+            }
+            excelImportVoClass.addField(displayField);
+        }
+        if (!displayFields.isEmpty()) {
+            excelImportVoClass.addImportedType("org.apache.fesod.sheet.annotation.ExcelIgnore");
+        }
     }
 }

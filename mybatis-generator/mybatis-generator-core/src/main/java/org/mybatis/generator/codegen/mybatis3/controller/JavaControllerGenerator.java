@@ -484,26 +484,20 @@ public class JavaControllerGenerator extends AbstractJavaGenerator {
             Method previewMethod = conTopClazz.getMethods().stream()
                     .filter(candidate -> ("importPreview" + entityType.getShortName()).equals(candidate.getName()))
                     .findFirst().orElse(null);
-            Method confirmMethod = conTopClazz.getMethods().stream()
-                    .filter(candidate -> ("importConfirm" + entityType.getShortName()).equals(candidate.getName()))
+            Method importMethod = conTopClazz.getMethods().stream()
+                    .filter(candidate -> ("import" + entityType.getShortName()).equals(candidate.getName()))
                     .findFirst().orElse(null);
             boolean preview = previewMethod != null
                     && previewMethod.getAnnotations().stream().anyMatch(annotation -> annotation.contains("import/preview"))
                     && previewMethod.getBodyLines().stream().anyMatch(line -> line.contains("previewExcelImport("));
-            boolean confirm = confirmMethod != null
-                    && confirmMethod.getAnnotations().stream().anyMatch(annotation -> annotation.contains("import/confirm"))
-                    && confirmMethod.getAnnotations().stream()
-                    .anyMatch(annotation -> annotation.contains("MediaType.MULTIPART_FORM_DATA_VALUE"))
-                    && confirmMethod.getParameters().size() == 2
-                    && confirmMethod.getParameters().get(0).getAnnotations().stream()
-                    .anyMatch(annotation -> annotation.contains("@RequestPart(\"file\")"))
-                    && confirmMethod.getParameters().get(1).getAnnotations().stream()
-                    .anyMatch(annotation -> annotation.contains("@RequestPart(\"request\")"))
-                    && confirmMethod.getBodyLines().stream()
-                    .anyMatch(line -> line.contains("VgoFesodSheet.readBounded"))
-                    && confirmMethod.getBodyLines().stream()
-                    .anyMatch(line -> line.contains("confirmExcelImport(request, parsed.rows(), parsed.fileSha256())"));
-            if (!preview || !confirm) {
+            boolean directImport = importMethod != null
+                    && importMethod.getAnnotations().stream().anyMatch(annotation ->
+                            annotation.contains("RequestMethod.POST") || annotation.contains("PostMapping"))
+                    && importMethod.getBodyLines().stream()
+                    .anyMatch(line -> line.contains("parseExcelImport(file, param)"))
+                    && importMethod.getBodyLines().stream()
+                    .anyMatch(line -> line.contains("insertOrUpdate"));
+            if (!preview || !directImport) {
                 throw new IllegalArgumentException("excelImport Controller endpoints were removed by a plugin for "
                         + introspectedTable.getFullyQualifiedTable());
             }

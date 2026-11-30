@@ -60,7 +60,7 @@ public class JavaServiceGenerator extends AbstractServiceGenerator {
         ServiceMethods serviceMethods = new ServiceMethods(context, introspectedTable);
         if (introspectedTable.getRules().isGenerateExcelImportWorkflow()) {
             bizInf.addMethod(serviceMethods.getPreviewExcelImportMethod(bizInf, true));
-            bizInf.addMethod(serviceMethods.getConfirmExcelImportMethod(bizInf, true));
+            bizInf.addMethod(serviceMethods.getParseExcelImportMethod(bizInf, true));
         }
         if (introspectedTable.getRules().generateSelectByPrimaryKeyForUpdate()) {
             bizInf.addMethod(serviceMethods.getSelectByPrimaryKeyForUpdateMethod(bizInf, true, true));
@@ -313,20 +313,15 @@ public class JavaServiceGenerator extends AbstractServiceGenerator {
                                 "com.vgosoft.plugins.excel.pojo.vo.VgoExcelImportPreviewVo")).orElse(false)
                         && "org.springframework.web.multipart.MultipartFile".equals(
                                 method.getParameters().get(0).getType().getFullyQualifiedName()));
-        boolean confirm = service.getMethods().stream().anyMatch(method ->
-                "confirmExcelImport".equals(method.getName())
-                        && method.getParameters().size() == 3
-                        && method.getReturnType().map(returnType -> "com.vgosoft.plugins.excel.pojo.vo.VgoExcelImportResultVo"
-                                .equals(returnType.getFullyQualifiedName())).orElse(false)
-                        && "com.vgosoft.plugins.excel.pojo.vo.VgoExcelImportConfirmVo".equals(
+        boolean parse = service.getMethods().stream().anyMatch(method ->
+                "parseExcelImport".equals(method.getName())
+                        && method.getParameters().size() == 2
+                        && method.getReturnType().map(returnType -> returnType.getFullyQualifiedName().startsWith(
+                                "com.vgosoft.plugins.excel.service.VgoFesodSheet.BoundedReadResult")).orElse(false)
+                        && "org.springframework.web.multipart.MultipartFile".equals(
                                 method.getParameters().get(0).getType().getFullyQualifiedName())
-                        && "java.util.List".equals(
-                                method.getParameters().get(1).getType().getFullyQualifiedNameWithoutTypeParameters())
-                        && method.getParameters().get(1).getType().getTypeArguments().size() == 1
-                        && importVo.equals(method.getParameters().get(1).getType().getTypeArguments().get(0))
-                        && "java.lang.String".equals(
-                                method.getParameters().get(2).getType().getFullyQualifiedName()));
-        if (!preview || !confirm) {
+                        && importVo.equals(method.getParameters().get(1).getType()));
+        if (!preview || !parse) {
             throw new IllegalArgumentException("excelImport Service methods were removed or changed by a plugin for "
                     + introspectedTable.getFullyQualifiedTable());
         }

@@ -3507,6 +3507,10 @@ public class MyBatisGeneratorConfigurationParser {
         if (stringHasValue(ignoreFields)) {
             configuration.setImportIgnoreFields(splitToSet(ignoreFields));
         }
+        String requiredParams = attributes.getProperty("importRequiredParams");
+        if (stringHasValue(requiredParams)) {
+            configuration.setImportRequiredParams(splitToSet(requiredParams));
+        }
 
         if (configuration.isGenerate()) {
             configuration.setMaxInputBytes(parseRequiredPositiveLong(attributes, "maxInputBytes"));

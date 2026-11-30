@@ -3,7 +3,7 @@
 > 所属项目：`generator/mybatis-generator`
 > 模块/范围：`mybatis-generator-core`
 > 规范：[非主线问题登记与后续处理规范](D:\java\idea_projs0\trunk\vgosoft-basic\vgosoft-doc-spec\src\main\resources\docs\deferred-issue-management-standard.md)
-> 更新时间：2026-11-30
+> 更新时间：2026-12-01
 
 ## 1. 问题总览
 
@@ -28,6 +28,7 @@
 | generator-core-ISSUE-0020 | 中 | 数据一致性 | 条件删除事件预读集合与实际删除集合的并发一致性待确认 | 源码已定位 | 待确认 | — | 2026-11-27 | [主子表动态关系任务书 W04](D:\vscode\tmri-ui4\docs\task\master-detail-dynamic-relation-task.md) |
 | generator-core-ISSUE-0021 | 低 | 测试与基线 | 全量测试中 SaveBatch 白名单断言与无版本逻辑删除布局校验既有失败 | 已复现 | 待处理 | — | 2026-11-30 | [页面导航器生成任务书 §6](task/page-navigator-generation-task.md) |
 | generator-core-ISSUE-0022 | 低 | 数据一致性 | `onlyTables` 限定生成会截断模块聚合初始化 SQL 并改写权限排序 | 已复现 | 待处理 | — | 2026-11-30 | [vgosoft-flowable 外出授权任务书 T15](D:\java\idea_projs0\trunk\vgosoft-basic\vgosoft-flowable\src\main\resources\docs\task\delegate-authorization-implementation-task.md) |
+| generator-core-ISSUE-0023 | 中 | 生成逻辑 | 两阶段导入预览管线硬编码 DefaultReadListener，业务转换无法复用解析期监听器 | 已复现 | 已处理（监听器工厂钩子 + 共享解析 + 结构化错误契约落地，2026-12-01） | — | 2026-11-30 | [内嵌子表导入接入缓存提交任务书](D:\vscode\tmri-ui4\docs\task\inner-list-import-cache-task.md) |
 
 ## 2. 问题详情
 
@@ -273,3 +274,14 @@
 - 建议后续处理：限定生成时聚合产物跳过或按表片段合并，排序沿用全量口径；或在文档中注明限定生成后需恢复聚合文件。
 - 责任与关联：`mybatis-generator-core` 初始化 SQL 生成维护方，负责人待指定。
 - 更新与关闭记录：2026-11-30 首次登记，低 / 已复现 / 待处理；未修改。
+
+### generator-core-ISSUE-0023 两阶段导入预览管线硬编码 DefaultReadListener，业务转换无法复用解析期监听器
+
+- 发现来源：2026-11-30 内嵌子表导入接入缓存提交任务（[任务书](D:\vscode\tmri-ui4\docs\task\inner-list-import-cache-task.md)）W04 预算明细预览实现。
+- 位置与证据：`ExcelImportWorkflowElement.java:58-67` 生成的 `previewExcelImport` 以 `new DefaultReadListener<>()` 裸解析后委托 `createExcelImportPreview(rows, fileSha256)`；`tmri_budget_detail` 的部门名称→id、字典中文→key、预算编号/金额/导入批次回填耦合在解析期监听器 `TmriBudgetDetailImportReadListener`（依赖 AnalysisContext 行号），钩子内既无监听器实例也无上下文无法复用。
+- 问题现象与触发条件：凡业务校验/转换写在解析期监听器（旧式导入既有模式）的实体启用两阶段导入时，业务只能整体重写公开 `previewExcelImport` 包装方法，偏离配置指南"只重写受保护钩子"的指引，有界读取语义靠手工保持一致，生成器演进不再传导。
+- 影响与分级依据：中。功能可绕行（预算明细已按相同限额重写），但契约偏离会随消费面扩大而扩散；确认端点的重解析同样硬编码裸监听器。
+- 与当前任务的关系：非主线。本轮在消费侧以公开方法重写绕行并保留有界语义，未修改生成器。
+- 建议后续处理：生成器在预览/确认管线增加受保护 `createExcelImportReadListener()` 钩子（默认返回 DefaultReadListener），业务子类仅重写钩子注入业务监听器；同时评估监听器错误收集模式（抛整批 vs 结构化逐行）与 VgoExcelImportRowErrorVo 的通用映射。
+- 责任与关联：`mybatis-generator-core` 生成维护方，负责人待指定；关联[内嵌子表导入接入缓存提交任务书](D:\vscode\tmri-ui4\docs\task\inner-list-import-cache-task.md)。
+- 更新与关闭记录：2026-11-30 首次登记，中 / 源码已定位 / 待处理。2026-12-01 按二期方案落地并关闭：`ExcelImportWorkflowElement` 现生成受保护 `createExcelImportReadListener(param)` 工厂钩子（默认裸监听器），共享解析入口 `parseExcelImport` 供 `import/preview` 与新契约 `import` 直写端点复用；监听器错误契约同步结构化——vgosoft-excel 插件 `DefaultReadListener` 新增 `recordError`/`getRowErrors`（显式结构化优先、「第N行」字符串兜底），`BoundedReadResult` 扩展 `errors` 组件，`VgoExcelValidationException` 可携带 `rowErrors`；`ExcelImportWorkflowGenerationTest` 11 项按新契约重写并通过，mybatis3 包回归与既有基线一致。

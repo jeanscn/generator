@@ -279,23 +279,21 @@ public class JavaServiceImplGenerator extends AbstractServiceGenerator {
         Method preview = service.getMethods().stream()
                 .filter(method -> "previewExcelImport".equals(method.getName()))
                 .findFirst().orElse(null);
-        Method confirm = service.getMethods().stream()
-                .filter(method -> "confirmExcelImport".equals(method.getName()))
+        Method parse = service.getMethods().stream()
+                .filter(method -> "parseExcelImport".equals(method.getName()))
                 .findFirst().orElse(null);
         boolean validPreview = preview != null && preview.getBodyLines().stream()
-                .anyMatch(line -> line.contains("VgoFesodSheet.readBounded"))
+                .anyMatch(line -> line.contains("parseExcelImport(file, new"))
                 && preview.getBodyLines().stream().anyMatch(line -> line.contains("createExcelImportPreview"));
-        boolean validConfirm = confirm != null && confirm.getBodyLines().stream()
-                .anyMatch(line -> line.contains("doConfirmExcelImport(request, rows, fileSha256)"))
-                && confirm.getBodyLines().stream().anyMatch(line -> line.contains("fileSha256.matches"))
-                && confirm.getAnnotations().stream().anyMatch(annotation ->
-                        annotation.startsWith("@Transactional(rollbackFor = Exception.class"));
+        boolean validParse = parse != null && parse.getBodyLines().stream()
+                .anyMatch(line -> line.contains("VgoFesodSheet.readBounded"))
+                && parse.getBodyLines().stream().anyMatch(line -> line.contains("createExcelImportReadListener(param)"));
         boolean hasHooks = service.getMethods().stream().anyMatch(method ->
                         "createExcelImportPreview".equals(method.getName()))
                 && service.getMethods().stream().anyMatch(method ->
-                        "doConfirmExcelImport".equals(method.getName())
-                                && method.getParameters().size() == 3);
-        if (!validPreview || !validConfirm || !hasHooks) {
+                        "createExcelImportReadListener".equals(method.getName())
+                                && method.getParameters().size() == 1);
+        if (!validPreview || !validParse || !hasHooks) {
             throw new IllegalArgumentException("excelImport Service implementation contract was changed by a plugin for "
                     + introspectedTable.getFullyQualifiedTable());
         }
