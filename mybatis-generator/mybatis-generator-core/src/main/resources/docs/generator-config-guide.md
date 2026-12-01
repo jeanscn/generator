@@ -477,7 +477,7 @@ Context 的有效运行时必须由工厂解析为标准 `IntrospectedTableMyBat
 
 | 节点 | 含义 | 真实行为 |
 |---|---|---|
-| `columnOverride` | 覆盖列元数据 | 可改 `property`、`javaType`、`jdbcType`、`typeHandler`、长度、注释、对齐。 |
+| `columnOverride` | 覆盖列元数据 | 可改 `property`、`javaType`、`jdbcType`、`typeHandler`、长度、注释、对齐；`multiValue="true"` 声明逗号分隔多值列，见 [4.1.2](#412-逗号分隔多值列multivalue)。 |
 | `ignoreColumn` | 忽略单列 | 不出 SQL / 不出属性。 |
 | `ignoreColumnsByRegex` | 正则忽略列 | 支持 `except` 白名单。 |
 | `generatedKey` | 生成列策略 | 适合序列/identity。 |
@@ -528,6 +528,27 @@ java -cp "<generator test classpath>" org.mybatis.generator.codegen.mybatis3.vo.
 它只读取单表 `CREATE TABLE IF NOT EXISTS` schema 文本及列级配置，以带生成标记的已有 VO 作为扩展模板，通过同一插件重新生成 JSON 序列化注解。它不调用 JDBC，不执行 SQL，不解析外部 DTD，不执行配置中的前端/SQL/其他生成开关。模板字段必须能匹配 schema，配置的逻辑 JSON 列必须全部匹配单独声明的 String 字段及已有 `JsonRecordSerializer` 契约；自定义序列化器、缺列、未匹配配置均拒绝覆盖。
 
 输出必须使用不同于输入的 staging 文件。应用前必须比较差异并检查源文件未被并发修改；非序列化注解、字段、方法、长度/展示规则、生成标记保持原样。此入口是局部契约再生成，不是全模型生成，也不能用于把历史 VO 元数据宣称为当前物理 schema；它不能重建缺失的业务扩展模板。
+
+### 4.1.2 逗号分隔多值列（`multiValue`）
+
+字符列按 `a,b,c` 存储多个值（元素不含空格、首尾无逗号、无重复）时，在 `columnOverride` 上声明：
+
+```xml
+<columnOverride column="expend_item" multiValue="true"/>
+```
+
+| 生成物 | 行为 |
+|---|---|
+| ViewVo `@ViewTableMeta`/`@LayuiTableMeta` 的 `filters`/`querys` | 该列条目自动输出 `@CompositeQuery(..., multiValue = true)`；前端过滤器比较符为 `ANY`/`ALL`/`NONE`/`EXACT`。显式配置 `operators` 时必须是这四者的子集，否则生成期报错 |
+| Controller `buildExample` | 多值列恒以 `MultiValueConditions.any(...)` 逐项任一命中；其他字符列值含逗号时同样走 `any(...)`，不再生成 `xxxRegexp` |
+| Controller list/export | 以 `ParameterUtil.parseFilter(..., XxxViewVo.class)` 解析过滤参数，多值项装配为绑定条件 |
+| Example / Mapper XML | 生成 token 族条件（逐项 LIKE、ANY、NONE、元素个数），按 `_databaseId` 输出 mysql/mariadb、postgresql/h2/oracle/db2/dm、sqlserver 三组方言分支，未支持方言经 `QueryDialectGuard` 显式失败 |
+
+约束与限制：
+- 只能声明在字符列上，非字符列生成期报错。
+- 生成代码依赖的 `BoundCondition`/`LikePattern`/`BoundConditionGroup` 位于 vgosoft-core `com.vgosoft.core.util`，上游模块可生成。但 `buildExample` 与 list/export 引用的 `MultiValueConditions`/`ParameterUtil` 在 vgosoft-web2，生成 Controller 的模块必须依赖 vgosoft-web2；vgosoft-web2 的上游模块（如 vgosoft-system）不应生成 Controller。
+- 生成 Controller 且存在字符列时，几乎所有表的 Example/Mapper 都会包含 token 族成员。升级生成器后须重新生成，旧产物引用 `com.vgosoft.web.utils.BoundCondition` 的须一并重生成。
+- 匹配语义、请求格式与 search 关键词拆分见 vgosoft-web2 [前端能力规范 §6.7.1](D:\java\idea_projs0\trunk\vgosoft-basic\vgosoft-web2\src\main\resources\docs\frontend-business-capabilities-spec.md#671-逗号分隔多值字段与快速检索关键词)。
 
 ### 4.2 授权业务扩展快照的 Jakarta 再生成
 

@@ -3,7 +3,7 @@
 > 主体归属：`mybatis-generator-core`；协作：`vgosoft-basic`（vgosoft-core-annotation、vgosoft-core-constant、vgosoft-web2、vgosoft-mybatis）、`tmri-ui4 / packages/framework`（E02 平行任务）。
 > 上游契约：[逗号分隔多值字段查询匹配设计方案 §11 冻结实现契约](D:\java\idea_projs0\trunk\vgosoft-basic\vgosoft-web2\src\main\resources\docs\multi-value-column-query-design-overview.md)、[主体任务书](D:\java\idea_projs0\trunk\vgosoft-basic\vgosoft-web2\src\main\resources\docs\task\multi-value-column-query-task.md)。
 > 整体状态：完成（全量回归余项为既有失败，与本次改动无关，经 HEAD 对照复现并登记 pending-issues）；进度：4/4；更新时间：2026-12-02。
-> 授权：未获实施授权。生成器执行、业务表再生成、共享工件安装与版本库提交另行批准。
+> 授权：G01–G04 的实施授权来源未在本任务书记录（复核 R6，待负责人补记）。复核后续操作（安装 vgosoft-basic 工件、修改生成器测试、修复 R5）于 2026-12-02 获负责人批准；`BoundCondition` 迁包按负责人指示执行。业务表再生成由负责人执行。
 
 ## 1. 范围与依据
 
@@ -43,3 +43,10 @@
   - R5 已修复：`ListElementGenerator`/`ExportElementGenerator` 在生成 ViewVo 且门控成立时装配 `conditions()`；门控不成立时改为输出守卫，`conditions()` 非空即抛 `IllegalStateException`（文案常量 `AbstractControllerElementGenerator.UNSUPPORTED_MULTI_VALUE_MESSAGE`），不再静默丢弃。`ControllerMultiValueFilterTest` 对应用例改为断言守卫输出。
   - 验证：`mvn -q -pl mybatis-generator-core test -Dtest=<E01 新增 6 类 + 5 个相关回归类> -Dsurefire.failIfNoSpecifiedTests=false`，退出码 0，77 项全部通过。
   - 仍待处理：R2（基线重录时评审）、R3/R4（配置指南，归主体 T07）、R6（授权补记）。
+- 2026-12-02：R3 处置。负责人在 vgosoft-system 执行生成后，生成的 Example import `com.vgosoft.web.utils.BoundCondition`，与 web2→system 依赖形成循环。负责人确认：生成代码依赖的基础类型放在 vgosoft-core 或 vgosoft-core-*。`BoundCondition`、`LikePattern`、`BoundConditionGroup` 已 svn move 至 vgosoft-core `com.vgosoft.core.util`；`ExampleGenerator`、`ListElementGenerator`、`ExportElementGenerator` 及相关测试改用新类全名。已生成的 Example/Controller 须用更新后的生成器重新生成，才能编译。
+- 2026-12-02 收尾（随主体 T07）：
+  - 负责人已用新生成器重新生成受影响模块；复跑 E01 新增与相关回归 77 项通过。
+  - R3/R4 已在 `generator-config-guide.md` 新增 §4.1.2，写明 `multiValue` 配置、生成物、Controller 所在模块须依赖 vgosoft-web2 的限制及重新生成要求。
+  - R2 已并入 `pending-issues.md` ISSUE-0025 补充记录，随基线重录处理。
+  - R6 仍待负责人补记，为记录类遗留，不影响交付。
+  - 临时文件和工具：无新增。
