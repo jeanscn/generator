@@ -43,6 +43,11 @@ public class CompositeQueryDesc extends AbstractAnnotation {
     private boolean repeat = false;
     private String operators;
 
+    /**
+     * 多值列可选比较符全集；显式配置 operators 时必须为其子集。
+     */
+    private static final java.util.Set<String> MULTI_VALUE_OPERATORS = java.util.Set.of("ANY", "ALL", "NONE", "EXACT");
+
 
     public static CompositeQueryDesc create(IntrospectedColumn introspectedColumn) {
         return new CompositeQueryDesc(introspectedColumn);
@@ -228,6 +233,26 @@ public class CompositeQueryDesc extends AbstractAnnotation {
         if (this.isRange()) {
             this.items.add("range = true");
         }
+        if (this.introspectedColumn != null && this.introspectedColumn.isMultiValue()) {
+            validateMultiValueOperators();
+            this.items.add("multiValue = true");
+        }
         return ANNOTATION_NAME + "(" + String.join(", ", items.toArray(new String[0])) + ")";
+    }
+
+    /**
+     * 多值列显式配置 operators 时必须是 ANY/ALL/NONE/EXACT 的子集，否则生成期报错。
+     */
+    private void validateMultiValueOperators() {
+        if (!VStringUtil.isNotBlank(this.getOperators())) {
+            return;
+        }
+        for (String operator : this.getOperators().split(",")) {
+            String normalized = operator.trim().toUpperCase(java.util.Locale.ROOT);
+            if (!MULTI_VALUE_OPERATORS.contains(normalized)) {
+                throw new IllegalStateException("多值列 " + this.column
+                        + " 的 operators 必须是 ANY/ALL/NONE/EXACT 的子集，不支持: " + operator.trim());
+            }
+        }
     }
 }

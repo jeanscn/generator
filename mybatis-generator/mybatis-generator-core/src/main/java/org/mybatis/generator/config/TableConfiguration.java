@@ -147,6 +147,16 @@ public class TableConfiguration extends PropertyHolder {
 
     private String serviceApiBasePath;
 
+    /**
+     * 是否存在声明 {@code columnOverride.multiValue} 的列；reprocessConfiguration 阶段计算。
+     */
+    private boolean multiValueColumns;
+
+    /**
+     * token 族匹配条件生成门控的非组合条件部分：存在多值列，或 buildExample 将输出任一字符列条件。
+     */
+    private boolean tokenMatchConditions;
+
     private String htmlBasePath;
 
     private Set<String> validateIgnoreColumns = new HashSet<>();
@@ -418,6 +428,8 @@ public class TableConfiguration extends PropertyHolder {
 
         //更新TC与表结构相关的自定义属性
         updateTableConfiguration(introspectedTable);
+        //传递 columnOverride.multiValue 到 IntrospectedColumn 并计算 token 族匹配条件生成门控
+        updateMultiValueColumns(introspectedTable);
         //检查并更新queryColumnConfiguration的表名及别名配置
         updateQueryColumnConfiguration(introspectedTable);
         //更新context、table中隐藏列名htmlHiddenFields 列表，计算隐藏列，只读列htmlReadonlyFields和只显示htmlDisplayOnlyFields列
@@ -714,6 +726,46 @@ public class TableConfiguration extends PropertyHolder {
         return getViewQueryColumnConfigurations().stream()
                 .anyMatch(configuration -> configuration.isCondition()
                         && viewConfiguration.getQueryColumns().contains(configuration.getKey()));
+    }
+
+    /**
+     * 是否存在声明 {@code columnOverride.multiValue} 的多值列；驱动 list/export 的多值解析接线。
+     */
+    public boolean hasMultiValueColumns() {
+        return multiValueColumns;
+    }
+
+    /**
+     * token 族匹配条件的生成门控：存在组合条件、存在多值列，或生成 Controller 且
+     * buildExample 将输出任一字符列条件时为真。字面 LIKE 与分组谓词仍用原门控。
+     */
+    public boolean hasTokenMatchConditions() {
+        return hasQueryConditions() || tokenMatchConditions;
+    }
+
+    /**
+     * 多值列声明传递与门控计算：{@code columnOverride.multiValue} 写入
+     * {@link org.mybatis.generator.api.IntrospectedColumn#isMultiValue()}，
+     * 非字符列声明时报错；同时汇总多值列存在性与字符列条件门控。
+     */
+    public void updateMultiValueColumns(AbstractIntrospectedTable introspectedTable) {
+        boolean multiValue = false;
+        for (IntrospectedColumn column : introspectedTable.getAllColumns()) {
+            ColumnOverride columnOverride = this.getColumnOverride(column.getActualColumnName());
+            if (columnOverride != null && columnOverride.isMultiValue()) {
+                if (!column.isJdbcCharacterColumn()) {
+                    throw new IllegalArgumentException("表 " + introspectedTable.getFullyQualifiedTable()
+                            + "：columnOverride.multiValue 只能声明在字符列上：" + column.getActualColumnName());
+                }
+                column.setMultiValue(true);
+                multiValue = true;
+            }
+        }
+        this.multiValueColumns = multiValue;
+        boolean controllerCharColumn = javaControllerGeneratorConfiguration != null
+                && javaControllerGeneratorConfiguration.isGenerate()
+                && introspectedTable.getNonBlobColumns().stream().anyMatch(IntrospectedColumn::isJdbcCharacterColumn);
+        this.tokenMatchConditions = multiValue || controllerCharColumn;
     }
 
     /**

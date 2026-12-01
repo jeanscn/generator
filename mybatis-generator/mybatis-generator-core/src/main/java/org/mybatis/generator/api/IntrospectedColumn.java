@@ -103,6 +103,11 @@ public class IntrospectedColumn {
 
     protected boolean isPrimaryKey = false;
 
+    /**
+     * 逗号分隔多值列：由 columnOverride.multiValue 传递，驱动 token 族查询条件生成。
+     */
+    protected boolean multiValue = false;
+
     public IntrospectedColumn() {
         super();
         properties = new Properties();

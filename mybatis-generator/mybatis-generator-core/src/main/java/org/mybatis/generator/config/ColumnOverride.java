@@ -50,6 +50,11 @@ public class ColumnOverride extends PropertyHolder {
 
     private String columnSubComment;
 
+    /**
+     * 逗号分隔多值列声明；只允许声明在字符列上，内省后传递到 {@link org.mybatis.generator.api.IntrospectedColumn}。
+     */
+    private boolean multiValue;
+
     public ColumnOverride(String columnName) {
         super();
         this.columnName = columnName;

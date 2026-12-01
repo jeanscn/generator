@@ -200,8 +200,15 @@ public class ExampleWhereClauseElementGenerator extends AbstractXmlElementGenera
                     "and ${criterion.condition} like #{criterion.value} escape '!'",
                     "and ${criterion.condition} like #{criterion.secondValue} escape '!'",
                     "LITERAL_LIKE"));
+        }
+
+        if (!typeHandled && introspectedTable.getTableConfiguration().hasTokenMatchConditions()) {
+            // token 族匹配分支：逐项 LIKE 与多值 ANY/NONE/COUNT，未支持方言经守卫显式失败
             chooseElement.addElement(getLikeWhenElement("criterion.tokenLikeValue",
                     null, null, "TOKEN_LIKE"));
+            chooseElement.addElement(getTokenAnyWhenElement());
+            chooseElement.addElement(getTokenNoneWhenElement());
+            chooseElement.addElement(getTokenCountWhenElement());
         }
 
         when = new XmlElement("when");
@@ -252,6 +259,13 @@ public class ExampleWhereClauseElementGenerator extends AbstractXmlElementGenera
         return chooseElement;
     }
 
+    private static final String DIALECT_MYSQL = "_databaseId == 'mysql' or _databaseId == 'mariadb'";
+
+    private static final String DIALECT_PIPE_CONCAT = "_databaseId == 'postgresql' or _databaseId == 'h2'"
+            + " or _databaseId == 'oracle' or _databaseId == 'db2' or _databaseId == 'dm'";
+
+    private static final String DIALECT_SQLSERVER = "_databaseId == 'sqlserver' or _databaseId == 'sqlserver2005'";
+
     /**
      * 组合条件 LIKE 类分支：按 _databaseId 选择谓词，固定输出 escape '!'，否则调用方言守卫。
      * literalSql 为空时表示 Token 模式，按方言分组输出定界拼接表达式。
@@ -263,27 +277,125 @@ public class ExampleWhereClauseElementGenerator extends AbstractXmlElementGenera
         when.addElement(choose);
         boolean tokenLike = "TOKEN_LIKE".equals(kind);
         if (tokenLike) {
-            choose.addElement(dialectWhen("_databaseId == 'mysql' or _databaseId == 'mariadb'",
+            choose.addElement(dialectWhen(DIALECT_MYSQL,
                     "and concat(',', ${criterion.condition}, ',') like #{criterion.value} escape '!'"));
-            choose.addElement(dialectWhen(
-                    "_databaseId == 'postgresql' or _databaseId == 'h2' or _databaseId == 'oracle' or _databaseId == 'db2' or _databaseId == 'dm'",
+            choose.addElement(dialectWhen(DIALECT_PIPE_CONCAT,
                     "and (',' || ${criterion.condition} || ',') like #{criterion.value} escape '!'"));
         } else {
             choose.addElement(dialectWhen(
                     "_databaseId == 'mysql' or _databaseId == 'mariadb' or _databaseId == 'postgresql' or _databaseId == 'h2' or _databaseId == 'oracle' or _databaseId == 'db2' or _databaseId == 'dm'",
                     literalSql));
         }
-        choose.addElement(dialectWhen("_databaseId == 'sqlserver' or _databaseId == 'sqlserver2005'",
+        choose.addElement(dialectWhen(DIALECT_SQLSERVER,
                 tokenLike ? "and (',' + ${criterion.condition} + ',') like #{criterion.secondValue} escape '!'"
                         : literalSqlServerSql));
+        choose.addElement(guardOtherwise(kind));
+        return when;
+    }
+
+    /**
+     * 多值 ANY 分支：逐项精确匹配以 OR 析取，渲染为 {@code and (T(v1) or T(v2) …)}。
+     */
+    private XmlElement getTokenAnyWhenElement() {
+        XmlElement when = new XmlElement("when");
+        when.addAttribute(new Attribute("test", "criterion.tokenAnyValue"));
+        XmlElement choose = new XmlElement("choose");
+        when.addElement(choose);
+        choose.addElement(dialectForeachWhen(DIALECT_MYSQL,
+                "concat(',', ${criterion.condition}, ',') like #{token.value} escape '!'"));
+        choose.addElement(dialectForeachWhen(DIALECT_PIPE_CONCAT,
+                "(',' || ${criterion.condition} || ',') like #{token.value} escape '!'"));
+        choose.addElement(dialectForeachWhen(DIALECT_SQLSERVER,
+                "(',' + ${criterion.condition} + ',') like #{token.sqlServerValue} escape '!'"));
+        choose.addElement(guardOtherwise("TOKEN_ANY"));
+        return when;
+    }
+
+    /**
+     * 多值 NONE 分支：渲染为 {@code and (col is null or (NOT T(v1) and NOT T(v2) …))}，
+     * 空字段恒命中，与各拼接方言的空值行为一致。
+     */
+    private XmlElement getTokenNoneWhenElement() {
+        XmlElement when = new XmlElement("when");
+        when.addAttribute(new Attribute("test", "criterion.tokenNoneValue"));
+        XmlElement choose = new XmlElement("choose");
+        when.addElement(choose);
+        choose.addElement(dialectNoneWhen(DIALECT_MYSQL,
+                "concat(',', ${criterion.condition}, ',')", "token.value"));
+        choose.addElement(dialectNoneWhen(DIALECT_PIPE_CONCAT,
+                "(',' || ${criterion.condition} || ',')", "token.value"));
+        choose.addElement(dialectNoneWhen(DIALECT_SQLSERVER,
+                "(',' + ${criterion.condition} + ',')", "token.sqlServerValue"));
+        choose.addElement(guardOtherwise("TOKEN_NONE"));
+        return when;
+    }
+
+    /**
+     * 多值 COUNT 分支：元素个数表达式 {@code len(col)-len(replace(col,',','')) + 1} 与绑定值比较。
+     */
+    private XmlElement getTokenCountWhenElement() {
+        XmlElement when = new XmlElement("when");
+        when.addAttribute(new Attribute("test", "criterion.tokenCountValue"));
+        XmlElement choose = new XmlElement("choose");
+        when.addElement(choose);
+        choose.addElement(dialectWhen(DIALECT_MYSQL,
+                "and char_length(${criterion.condition}) - char_length(replace(${criterion.condition}, ',', '')) + 1 = #{criterion.value}"));
+        choose.addElement(dialectWhen(DIALECT_PIPE_CONCAT,
+                "and length(${criterion.condition}) - length(replace(${criterion.condition}, ',', '')) + 1 = #{criterion.value}"));
+        choose.addElement(dialectWhen(DIALECT_SQLSERVER,
+                "and len(${criterion.condition}) - len(replace(${criterion.condition}, ',', '')) + 1 = #{criterion.value}"));
+        choose.addElement(guardOtherwise("TOKEN_COUNT"));
+        return when;
+    }
+
+    /**
+     * ANY 型逐项谓词：and (expr or expr …)，逐项值经 token.value/token.sqlServerValue 绑定。
+     */
+    private XmlElement dialectForeachWhen(String test, String matchExpression) {
+        XmlElement when = new XmlElement("when");
+        when.addAttribute(new Attribute("test", test));
+        XmlElement forEach = new XmlElement("foreach");
+        forEach.addAttribute(new Attribute("collection", "criterion.value"));
+        forEach.addAttribute(new Attribute("item", "token"));
+        forEach.addAttribute(new Attribute("open", "and ("));
+        forEach.addAttribute(new Attribute("close", ")"));
+        forEach.addAttribute(new Attribute("separator", " or "));
+        forEach.addElement(new TextElement(matchExpression));
+        when.addElement(forEach);
+        return when;
+    }
+
+    /**
+     * NONE 型逐项谓词：and (col is null or ((col is null or expr not like …) and …))。
+     */
+    private XmlElement dialectNoneWhen(String test, String matchExpression, String paramRef) {
+        XmlElement when = new XmlElement("when");
+        when.addAttribute(new Attribute("test", test));
+        when.addElement(new TextElement("and (${criterion.condition} is null or "));
+        XmlElement forEach = new XmlElement("foreach");
+        forEach.addAttribute(new Attribute("collection", "criterion.value"));
+        forEach.addAttribute(new Attribute("item", "token"));
+        forEach.addAttribute(new Attribute("open", "("));
+        forEach.addAttribute(new Attribute("close", ")"));
+        forEach.addAttribute(new Attribute("separator", " and "));
+        forEach.addElement(new TextElement("(${criterion.condition} is null or " + matchExpression
+                + " not like #{" + paramRef + "} escape '!')"));
+        when.addElement(forEach);
+        when.addElement(new TextElement(")"));
+        return when;
+    }
+
+    /**
+     * 未支持方言守卫：SQL 构建期调用 QueryDialectGuard 显式失败。
+     */
+    private XmlElement guardOtherwise(String kind) {
         XmlElement otherwise = new XmlElement("otherwise");
         XmlElement bind = new XmlElement("bind");
         bind.addAttribute(new Attribute("name", "unsupportedDialect"));
         bind.addAttribute(new Attribute("value",
                 "@com.vgosoft.mybatis.query.QueryDialectGuard@unsupported(_databaseId, '" + kind + "')"));
         otherwise.addElement(bind);
-        choose.addElement(otherwise);
-        return when;
+        return otherwise;
     }
 
     private XmlElement dialectWhen(String test, String sql) {

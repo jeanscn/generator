@@ -996,6 +996,10 @@ public class MyBatisGeneratorConfigurationParser {
         if (stringHasValue(columnSubComment)) {
             co.setColumnSubComment(columnSubComment);
         }
+        String multiValue = attributes.getProperty("multiValue");
+        if (stringHasValue(multiValue)) {
+            co.setMultiValue(isTrue(multiValue));
+        }
         String headerAlign = attributes.getProperty("headerAlign");
         if (stringHasValue(headerAlign)) {
             co.setHeaderAlign(headerAlign);

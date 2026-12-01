@@ -31,6 +31,7 @@
 | generator-core-ISSUE-0023 | 中 | 生成逻辑 | 两阶段导入预览管线硬编码 DefaultReadListener，业务转换无法复用解析期监听器 | 已复现 | 已处理（监听器工厂钩子 + 共享解析 + 结构化错误契约落地，2026-12-01） | — | 2026-11-30 | [内嵌子表导入接入缓存提交任务书](D:\vscode\tmri-ui4\docs\task\inner-list-import-cache-task.md) |
 | generator-core-ISSUE-0024 | 中 | 生成逻辑 | 定向生成时 ViewVo 组合查询 remark 跨表串值 | 已复现 | 待处理 | — | 2026-12-02 | [tmri-serv 审批单项目选择锁定任务书](D:\java\idea_projs10\tmri_v4\tmri-serv\src\main\resources\docs\task\approval-project-select-lock-task.md) |
 | generator-core-ISSUE-0025 | 中 | 测试与基线 | `SensitiveGenerationTest.offlineOutputBaseline` 场景0实体层摘要与基线漂移（既有） | 已复现 | 待处理 | — | 2026-12-01 | 关联 ISSUE-0013（同类基线待授权重录） |
+| generator-core-ISSUE-0026 | 低 | 测试与基线 | `ImportScopeAuditTest` 审计 `IGenSensitiveWord.java` 存在未引用 import `VgoFesodSheet`（既有） | 已复现（HEAD 同现） | 待处理 | — | 2026-12-02 | E01 多值字段查询任务全量回归旁路发现；与 ISSUE-0013 同类输出演进漂移 |
 
 ## 2. 问题详情
 
@@ -309,3 +310,14 @@
 - 建议后续处理：按 ISSUE-0011 既有流程核对实体层输出逐文件差异（重点核对 2026-11-15 之后合入的特性是否进入敏感夹具输出），经负责人批准后重录 `offlineOutputBaseline` 摘要，并与 ISSUE-0013 的重录一并安排。
 - 责任与关联：`mybatis-generator-core` 测试维护方，负责人待指定；关联 ISSUE-0013（服务实现层基线重录授权）。
 - 更新与关闭记录：2026-12-01 首次登记，中 / 已复现 / 待处理；未修改。
+
+### generator-core-ISSUE-0026 `ImportScopeAuditTest` 审计 `IGenSensitiveWord.java` 存在未引用 import `VgoFesodSheet`（既有）
+
+- 发现来源：2026-12-02 E01 多值字段查询任务全量回归（`mvn -pl mybatis-generator-core test`）旁路发现。
+- 位置与证据：`ImportScopeAuditTest.keepsEveryGeneratedImportReferencedWithoutGlobalFallback`（约第 40 行）断言「无停用基线的全部生成类不得存在无效 import」，实际 `baseline-no-disabled:com.vgosoft.sensitive.codegen.service.IGenSensitiveWord.java` 含未引用 `com.vgosoft.plugins.excel.service.VgoFesodSheet`。
+- 问题现象与触发条件：直接执行该测试类即失败。git worktree 于 HEAD（8e0ec14b）干净树复跑同一用例失败一致，确认与本任务改动无关；与 ISSUE-0013/ISSUE-0025 同类——敏感夹具输出随合入提交演进，import 审计与生成产物漂移未同步复核。
+- 影响与分级依据：低。仅影响回归信号；未引用 import 属生成产物质量问题但非本任务引入。
+- 与当前任务的关系：非主线，本任务只登记，未修改审计或生成逻辑。
+- 建议后续处理：核对敏感夹具 IGenSensitiveWord 输出中 `VgoFesodSheet` 引用是否真实缺失（Fesod 迁移遗留孤儿 import 或审计判定口径），与 ISSUE-0013 授权重录/孤儿 import 修复一并安排。
+- 责任与关联：`mybatis-generator-core` Service 生成与 import 审计维护方，负责人待指定；关联 ISSUE-0013。
+- 更新与关闭记录：2026-12-02 首次登记，低 / 已复现 / 待处理；未修改。

@@ -68,8 +68,8 @@ class ExportElementGeneratorTest {
                 "query.setAnyWhereCondition(null);", "query.setOrderByClause(null);")) {
             assertThat(body.indexOf(reset)).isGreaterThanOrEqualTo(0).isLessThan(body.indexOf("buildExample(query)"));
         }
-        assertThat(body).contains("ParameterUtil.parseFilterMap(filterParam, \"r\", Set.of(",
-                "criteria.andTrustedCondition(filterSql)",
+        assertThat(body).contains("ParameterUtil.parseFilter(filterParam, \"r\", Set.of(",
+                "criteria.andTrustedCondition(filterResult.trustedSql())",
                 "example.getOredCriteria().forEach(criteria -> criteria.andRecordKeyIn(ids))",
                 "ExportSupport.restoreOrder(records, ids, Record::getRecordKey)",
                 "records.size() != ids.size()", "5000 : 50000", "PageHelper.clearPage()")
@@ -318,7 +318,13 @@ class ExportElementGeneratorTest {
                 public class ParameterUtil {
                 public static String parseFilterMap(com.vgosoft.core.adapter.web.FilterParam p, String alias,
                 java.util.Set<String> allowedColumns) { return ""; }
+                public static FilterParseResult parseFilter(com.vgosoft.core.adapter.web.FilterParam p, String alias,
+                java.util.Set<String> allowedColumns, Class<?> viewVoClass) { return null; }
                 }
+                """);
+        sources.put("com.vgosoft.web.utils.FilterParseResult", """
+                package com.vgosoft.web.utils;
+                public record FilterParseResult(String trustedSql, java.util.List<BoundCondition> conditions) {}
                 """);
         sources.put("com.vgosoft.plugins.excel.pojo.vo.VgoExportRequestVo", """
                 package com.vgosoft.plugins.excel.pojo.vo;

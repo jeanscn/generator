@@ -49,7 +49,7 @@ class QueryConditionControllerElementsTest {
                 "case LITERAL_LIKE -> criteria.andLiteralLike(bound.condition(), (String) bound.value(), bound.sqlServerValue());",
                 "case TOKEN_LIKE -> criteria.andTokenLike(bound.condition(), (String) bound.value(), bound.sqlServerValue());",
                 "default -> throw new IllegalStateException(");
-        assertThat(body.indexOf("andTrustedCondition(filterSql)"))
+        assertThat(body.indexOf("andTrustedCondition(filterResult.trustedSql())"))
                 .isLessThan(body.indexOf("QueryConditionResolver.resolve"));
         assertThat(fixture.output.getImportedTypes())
                 .anySatisfy(i -> assertThat(i.getFullyQualifiedName()).isEqualTo("com.vgosoft.web.utils.QueryConditionResolver"))
@@ -74,7 +74,7 @@ class QueryConditionControllerElementsTest {
         assertThat(body).contains(
                 "List<BoundCondition> conditions = QueryConditionResolver.resolve(RecordViewVo.class, filterParam.getConditions(), \"r\")",
                 "example.getOredCriteria().forEach(criteria -> conditions.forEach(bound -> {");
-        assertThat(body.indexOf("andTrustedCondition(filterSql)"))
+        assertThat(body.indexOf("andTrustedCondition(filterResult.trustedSql())"))
                 .isLessThan(body.indexOf("QueryConditionResolver.resolve"));
         assertThat(body.indexOf("QueryConditionResolver.resolve"))
                 .isLessThan(body.indexOf("if (idScope)"));

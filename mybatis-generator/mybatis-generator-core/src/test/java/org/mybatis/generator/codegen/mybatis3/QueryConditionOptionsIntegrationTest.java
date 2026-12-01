@@ -74,6 +74,18 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class QueryConditionOptionsIntegrationTest {
 
     /**
+     * 上游契约替身：与 vgosoft-web2 {@code BoundCondition} 冻结形状一致，Kind 覆盖全部六种。
+     * 已安装 jar 尚无新类型，替身随生成源码同批编译、子优先加载；
+     * 真实 resolver 产出的滞后实例经 {@link #toContractBound} 桥接转换后送入生成代码。
+     */
+    private static final String BOUND_CONDITION_SOURCE = """
+            package com.vgosoft.web.utils;
+            public record BoundCondition(Kind kind, String condition, Object value, String sqlServerValue) {
+                public enum Kind { VALUE, LITERAL_LIKE, TOKEN_LIKE, TOKEN_ANY, TOKEN_NONE, TOKEN_COUNT }
+            }
+            """;
+
+    /**
      * 与生成器产出同形的真实注解夹具：选项条件 phase_group（checkbox 多选）
      * 与固定条件 del_flag_on（常量 term、无参）。
      */
@@ -210,8 +222,28 @@ class QueryConditionOptionsIntegrationTest {
         }
         Method group = criteriaClass.getMethod("andBoundConditionGroup", List.class);
         for (BoundConditionGroup boundGroup : resolved.groups()) {
-            group.invoke(criteria, boundGroup.orGroups());
+            // 真实 resolver 返回滞后 jar 的 BoundCondition 实例：生成代码编译于契约替身，
+            // 逐条按字段桥接为替身实例后传入（形状冻结一致，Kind 名称兼容）
+            List<List<Object>> contractGroups = new ArrayList<>();
+            for (List<BoundCondition> ors : boundGroup.orGroups()) {
+                List<Object> atoms = new ArrayList<>();
+                for (BoundCondition bound : ors) {
+                    atoms.add(toContractBound(criteriaClass.getClassLoader(), bound));
+                }
+                contractGroups.add(atoms);
+            }
+            group.invoke(criteria, contractGroups);
         }
+    }
+
+    private Object toContractBound(ClassLoader loader, BoundCondition stale) throws Exception {
+        Class<?> boundClass = loader.loadClass("com.vgosoft.web.utils.BoundCondition");
+        @SuppressWarnings({"unchecked", "rawtypes"})
+        Class<? extends Enum> kindClass = (Class<? extends Enum>)
+                loader.loadClass("com.vgosoft.web.utils.BoundCondition$Kind");
+        return boundClass.getDeclaredConstructor(kindClass, String.class, Object.class, String.class)
+                .newInstance(Enum.valueOf(kindClass, stale.kind().name()),
+                        stale.condition(), stale.value(), stale.sqlServerValue());
     }
 
     // ===== 生成 Example 内存编译（真实 BoundCondition 依赖） =====
@@ -224,7 +256,8 @@ class QueryConditionOptionsIntegrationTest {
         generator.setWarnings(new ArrayList<>());
         TopLevelClass topLevel = (TopLevelClass) generator.getCompilationUnits().get(0);
         String source = new TopLevelClassRenderer().render(topLevel);
-        return compile(Map.of(topLevel.getType().getFullyQualifiedName(), source));
+        return compile(Map.of(topLevel.getType().getFullyQualifiedName(), source,
+                "com.vgosoft.web.utils.BoundCondition", BOUND_CONDITION_SOURCE));
     }
 
     private ClassLoader compile(Map<String, String> sources) throws Exception {
@@ -262,7 +295,18 @@ class QueryConditionOptionsIntegrationTest {
                     null, files).call())
                     .withFailMessage("生成代码编译失败：%s", diagnostics.getDiagnostics()).isTrue();
         }
+        // 契约替身须先于父加载器中的滞后 jar 生效：编译产物中的类优先返回；
+        // record 嵌套类经解析已定义时直接复用，避免重复定义 LinkageError
         return new ClassLoader(getClass().getClassLoader()) {
+            @Override
+            public Class<?> loadClass(String name) throws ClassNotFoundException {
+                if (bytes.containsKey(name)) {
+                    Class<?> loaded = findLoadedClass(name);
+                    return loaded != null ? loaded : findClass(name);
+                }
+                return super.loadClass(name);
+            }
+
             @Override
             protected Class<?> findClass(String name) throws ClassNotFoundException {
                 var output = bytes.get(name);

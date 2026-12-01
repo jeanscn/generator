@@ -84,11 +84,22 @@ public class ListElementGenerator extends AbstractControllerElementGenerator {
                 introspectedTable.getRules().isGenerateVoModel() ? entityVoType.getShortNameFirstLowCase() : entityType.getShortNameFirstLowCase());
         postMethod.addBodyLine(" if (filterParam != null) {");
         String alias = introspectedTable.getTableConfiguration().getAlias();
-        postMethod.addBodyLine("String filterSql = ParameterUtil.parseFilterMap(filterParam, \"{0}\", {1});",
-                escapeStringForJava(alias == null ? "" : alias), allowedFilterColumnsLiteral());
-        postMethod.addBodyLine("if (VStringUtil.stringHasValue(filterSql)) {");
-        postMethod.addBodyLine(" example.getOredCriteria().forEach(criteria -> criteria.andTrustedCondition(filterSql));");
+        // 多值列由 ViewVo 注解发现：生成 ViewVo 时传入类引用，否则传 null（无多值列可发现）
+        boolean generateViewVo = introspectedTable.getRules().isGenerateViewVo();
+        if (generateViewVo) {
+            parentElement.addImportedType(entityViewVoType);
+        }
+        parentElement.addImportedType("com.vgosoft.web.utils.FilterParseResult");
+        postMethod.addBodyLine("FilterParseResult filterResult = ParameterUtil.parseFilter(filterParam, \"{0}\", {1}, {2});",
+                escapeStringForJava(alias == null ? "" : alias), allowedFilterColumnsLiteral(),
+                generateViewVo ? entityViewVoType.getShortName() + ".class" : "null");
+        postMethod.addBodyLine("if (VStringUtil.stringHasValue(filterResult.trustedSql())) {");
+        postMethod.addBodyLine(" example.getOredCriteria().forEach(criteria -> criteria.andTrustedCondition(filterResult.trustedSql()));");
         postMethod.addBodyLine("}");
+        // ViewVo 缺失时多值列不可发现（columnsOf(null)=∅），统一入口存在且有 ViewVo 时才接线
+        if (introspectedTable.getTableConfiguration().hasTokenMatchConditions() && generateViewVo) {
+            postMethod.addBodyLine("example.getOredCriteria().forEach(criteria -> filterResult.conditions().forEach(bound -> criteria.andBoundCondition(bound)));");
+        }
         if (introspectedTable.getRules().isGenerateViewVo()
                 && introspectedTable.getTableConfiguration().hasQueryConditions()) {
             parentElement.addImportedType(entityViewVoType);

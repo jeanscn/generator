@@ -51,4 +51,4 @@
 23. [Markdown 编辑器默认上传接口与 htmlMarkDownDescriptor 任务书](..\mybatis-generator-core\src\main\resources\docs\task\markdown-editor-default-upload-task.md)
     用途：记录 `view_md_attachment` 附件表/默认上传兜底、`htmlMarkDownDescriptor` 独立描述符（DTD/Parser/readonly 并入/注解透传）与 `VgoMarkdownEditor` 组件改造的跨仓范围、子任务依赖与副作用授权边界；不表示建表与再生成已执行。
 24. [多值字段查询匹配生成支持任务书](..\mybatis-generator-core\src\main\resources\docs\task\multi-value-column-query-generation-task.md)
-    用途：E01 归属任务书；`columnOverride.multiValue`、`@CompositeQuery.multiValue` 输出、token 族 Criterion 与 XML 方言分支、`buildExample` 去 regexp、list/export 切换 `parseFilter` 的子任务与验证边界；上游契约见 vgosoft-web2 多值查询设计方案 §11；尚未实施。
+    用途：E01 归属任务书；`columnOverride.multiValue`、`@CompositeQuery.multiValue` 输出、token 族 Criterion 与 XML 方言分支、`buildExample` 去 regexp、list/export 切换 `parseFilter` 的子任务与验证边界；上游契约见 vgosoft-web2 多值查询设计方案 §11；G01–G04 已实施并通过回归（2026-12-02），全量回归余项为既有失败已登记。

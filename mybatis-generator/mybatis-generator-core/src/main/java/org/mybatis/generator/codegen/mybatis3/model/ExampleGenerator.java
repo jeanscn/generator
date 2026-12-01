@@ -248,8 +248,26 @@ public class ExampleGenerator extends AbstractJavaGenerator {
             field.setVisibility(JavaVisibility.PRIVATE);
             answer.addField(field);
             answer.addMethod(getGetter(field));
+        }
 
+        if (introspectedTable.getTableConfiguration().hasTokenMatchConditions()) {
+            // token 族匹配标志：逗号分隔逐项 LIKE 及 ANY/NONE/COUNT 多值匹配分支
             field = new Field("tokenLikeValue", FullyQualifiedJavaType.getBooleanPrimitiveInstance());
+            field.setVisibility(JavaVisibility.PRIVATE);
+            answer.addField(field);
+            answer.addMethod(getGetter(field));
+
+            field = new Field("tokenAnyValue", FullyQualifiedJavaType.getBooleanPrimitiveInstance());
+            field.setVisibility(JavaVisibility.PRIVATE);
+            answer.addField(field);
+            answer.addMethod(getGetter(field));
+
+            field = new Field("tokenNoneValue", FullyQualifiedJavaType.getBooleanPrimitiveInstance());
+            field.setVisibility(JavaVisibility.PRIVATE);
+            answer.addField(field);
+            answer.addMethod(getGetter(field));
+
+            field = new Field("tokenCountValue", FullyQualifiedJavaType.getBooleanPrimitiveInstance());
             field.setVisibility(JavaVisibility.PRIVATE);
             answer.addField(field);
             answer.addMethod(getGetter(field));
@@ -352,6 +370,29 @@ public class ExampleGenerator extends AbstractJavaGenerator {
             method.addBodyLine("this.tokenLikeValue = true;");
             method.addBodyLine("} else {");
             method.addBodyLine("this.literalLikeValue = true;");
+            method.addBodyLine("}");
+            answer.addMethod(method);
+        }
+
+        if (introspectedTable.getTableConfiguration().hasTokenMatchConditions()) {
+            // token 族条件专用构造器：按 BoundCondition.Kind 分派四类 token 匹配标志；
+            // TOKEN_ANY/NONE 的 value 为 List<LikePattern>，TOKEN_COUNT 的 value 为 Integer
+            method = new Method("Criterion");
+            method.setVisibility(JavaVisibility.PROTECTED);
+            method.setConstructor(true);
+            method.addParameter(new Parameter(
+                    new FullyQualifiedJavaType("com.vgosoft.web.utils.BoundCondition"), "bound"));
+            method.addBodyLine("super();");
+            method.addBodyLine("this.condition = bound.condition();");
+            method.addBodyLine("this.value = bound.value();");
+            method.addBodyLine("this.secondValue = bound.sqlServerValue();");
+            method.addBodyLine("this.typeHandler = null;");
+            method.addBodyLine("switch (bound.kind()) {");
+            method.addBodyLine("case TOKEN_LIKE -> this.tokenLikeValue = true;");
+            method.addBodyLine("case TOKEN_ANY -> this.tokenAnyValue = true;");
+            method.addBodyLine("case TOKEN_NONE -> this.tokenNoneValue = true;");
+            method.addBodyLine("case TOKEN_COUNT -> this.tokenCountValue = true;");
+            method.addBodyLine("default -> throw new IllegalArgumentException(\"不支持的绑定条件类型: \" + bound.kind());");
             method.addBodyLine("}");
             answer.addMethod(method);
         }
@@ -708,6 +749,10 @@ public class ExampleGenerator extends AbstractJavaGenerator {
             answer.addMethod(getLiteralLikeMethod());
             answer.addMethod(getTokenLikeMethod());
         }
+        if (introspectedTable.getTableConfiguration().hasTokenMatchConditions()) {
+            topLevelClass.addImportedType("com.vgosoft.web.utils.BoundCondition");
+            answer.addMethod(getBoundConditionDispatchMethod());
+        }
         if (introspectedTable.getTableConfiguration().hasOptionQueryConditions()) {
             topLevelClass.addImportedType("com.vgosoft.web.utils.BoundCondition");
             answer.addMethod(getBoundConditionGroupMethod());
@@ -1015,6 +1060,41 @@ public class ExampleGenerator extends AbstractJavaGenerator {
     }
 
     /**
+     * 结构化绑定条件统一入口：VALUE 走单值/List 分支，LITERAL_LIKE 走字面 LIKE 构造，
+     * TOKEN_LIKE/TOKEN_ANY/TOKEN_NONE/TOKEN_COUNT 经 token 族专用构造器并入 criteria。
+     */
+    private Method getBoundConditionDispatchMethod() {
+        Method method = new Method("andBoundCondition");
+        method.setVisibility(JavaVisibility.PUBLIC);
+        method.setReturnType(FullyQualifiedJavaType.getCriteriaInstance());
+        method.addParameter(new Parameter(
+                new FullyQualifiedJavaType("com.vgosoft.web.utils.BoundCondition"), "bound"));
+        method.addBodyLine("if (bound == null) {");
+        method.addBodyLine("return (Criteria) this;");
+        method.addBodyLine("}");
+        method.addBodyLine("switch (bound.kind()) {");
+        method.addBodyLine("case VALUE -> addCriterion(bound.condition(), bound.value(), \"boundCondition\");");
+        if (introspectedTable.getTableConfiguration().hasQueryConditions()) {
+            method.addBodyLine("case LITERAL_LIKE -> addLikeCriterion(bound.condition(), bound.value(), bound.sqlServerValue(), false);");
+        }
+        method.addBodyLine("default -> criteria.add(new Criterion(bound));");
+        method.addBodyLine("}");
+        if (hasTypeHandledColumns()) {
+            method.addBodyLine("allCriteria = null;");
+        }
+        method.addBodyLine("return (Criteria) this;");
+        return method;
+    }
+
+    /**
+     * 是否存在带 typeHandler 的非 Blob 列；与 GeneratedCriteria 的 allCriteria 缓存字段同条件。
+     */
+    private boolean hasTypeHandledColumns() {
+        return introspectedTable.getNonBlobColumns().stream()
+                .anyMatch(column -> stringHasValue(column.getTypeHandler()));
+    }
+
+    /**
      * 字面子串 LIKE 条件入口：value 为标准转义模式，secondValue 为 SQL Server 转义模式。
      */
     private Method getLiteralLikeMethod() {
@@ -1054,7 +1134,7 @@ public class ExampleGenerator extends AbstractJavaGenerator {
         method.addBodyLine("switch (bound.kind()) {");
         method.addBodyLine("case VALUE -> atoms.add(new Criterion(bound.condition(), bound.value()));");
         method.addBodyLine("case LITERAL_LIKE -> atoms.add(new Criterion(bound.condition(), bound.value(), bound.sqlServerValue(), false));");
-        method.addBodyLine("case TOKEN_LIKE -> atoms.add(new Criterion(bound.condition(), bound.value(), bound.sqlServerValue(), true));");
+        method.addBodyLine("case TOKEN_LIKE, TOKEN_ANY, TOKEN_NONE, TOKEN_COUNT -> atoms.add(new Criterion(bound));");
         method.addBodyLine("default -> throw new IllegalStateException(\"不支持的查询条件类型: \" + bound.kind());");
         method.addBodyLine("}");
         method.addBodyLine("}");

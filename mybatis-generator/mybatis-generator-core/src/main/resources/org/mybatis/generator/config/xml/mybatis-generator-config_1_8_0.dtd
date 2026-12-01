@@ -326,6 +326,8 @@
             10、minLength 列的最小长度，列长度应大于1同时小于数据中列的实际长度，同时在生成该字段的验证。
             11、columnComment 列的注释，用于生成字段的label、注释等。
             12、columnSubComment 列的子注释，用于生成字段的子标签、html中的元素title等。
+            13、multiValue 是否为逗号分隔多值列，只能声明在字符列上；声明后该列的
+               filters/querys 注解输出 multiValue=true，查询条件走 token 族匹配分支。
         -->
         <!--
           敏感检测仅按精确物理列名配置，逗号分隔，不接受 Java 属性名或通配符。
@@ -353,7 +355,8 @@
                 maxLength CDATA #IMPLIED
                 minLength CDATA #IMPLIED
                 columnComment  CDATA #IMPLIED
-                columnSubComment  CDATA #IMPLIED>
+                columnSubComment  CDATA #IMPLIED
+                multiValue (true|false) #IMPLIED>
 
         <!--
           The ignoreColumn element is used to identify a column that should be ignored.

@@ -362,20 +362,8 @@ public class JavaControllerGenerator extends AbstractJavaGenerator {
                             , getterMethodName);
                 } else {
                     if (column.isJdbcCharacterColumn()) {
-                        buildExample.addBodyLine("if (VStringUtil.indexOf({0}.{1}(), SymbolConstants.COMMA.charAt(0)) > -1) '{'", type.getShortNameFirstLowCase(), getterMethodName);
-                        buildExample.addBodyLine("criteria.{0}Regexp(ParameterUtil.commaSeparatedValuesPattern({1}.{2}()));"
-                                , initializeAndMethodName(column)
-                                , type.getShortNameFirstLowCase()
-                                , getterMethodName);
-                        buildExample.addBodyLine("}else{");
-                        buildExample.addBodyLine("criteria.{0}({1}.{2}());"
-                                , methodName
-                                , type.getShortNameFirstLowCase()
-                                , getterMethodName);
-                        buildExample.addBodyLine("}");
-                        conTopClazz.addImportedType(V_STRING_UTIL);
-                        conTopClazz.addImportedType("com.vgosoft.core.constant.SymbolConstants");
-                        conTopClazz.addImportedType("com.vgosoft.web.utils.ParameterUtil");
+                        addCharacterColumnCondition(buildExample, conTopClazz, column,
+                                type.getShortNameFirstLowCase(), getterMethodName, methodName);
                     } else {
                         buildExample.addBodyLine("criteria.{0}({1}.{2}());"
                                 , methodName
@@ -825,6 +813,38 @@ public class JavaControllerGenerator extends AbstractJavaGenerator {
         elementGenerator.setWarnings(warnings);
         elementGenerator.initGenerator();
         elementGenerator.addElements(parentElement);
+    }
+
+    /**
+     * buildExample 中单个字符列的条件发射：多值列恒走任一命中谓词；其余字符列按值含逗号与否
+     * 分流（逗号集合任一命中/单值等值）。列限定名带表别名前缀，与 {@code parseFilter} 输出一致。
+     */
+    void addCharacterColumnCondition(Method buildExample, TopLevelClass conTopClazz,
+                                     IntrospectedColumn column, String variableName,
+                                     String getterMethodName, String methodName) {
+        String tableAlias = introspectedTable.getTableConfiguration().getAlias();
+        String qualifiedColumn = escapeStringForJava(stringHasValue(tableAlias)
+                ? tableAlias + "." + column.getActualColumnName() : column.getActualColumnName());
+        if (column.isMultiValue()) {
+            buildExample.addBodyLine("criteria.andBoundCondition(MultiValueConditions.any(\"{0}\", {1}.{2}()));"
+                    , qualifiedColumn
+                    , variableName
+                    , getterMethodName);
+        } else {
+            buildExample.addBodyLine("if (VStringUtil.indexOf({0}.{1}(), SymbolConstants.COMMA.charAt(0)) > -1) '{'", variableName, getterMethodName);
+            buildExample.addBodyLine("criteria.andBoundCondition(MultiValueConditions.any(\"{0}\", {1}.{2}()));"
+                    , qualifiedColumn
+                    , variableName
+                    , getterMethodName);
+            buildExample.addBodyLine("}else{");
+            buildExample.addBodyLine("criteria.{0}({1}.{2}());"
+                    , methodName
+                    , variableName
+                    , getterMethodName);
+            buildExample.addBodyLine("}");
+            conTopClazz.addImportedType("com.vgosoft.core.constant.SymbolConstants");
+        }
+        conTopClazz.addImportedType("com.vgosoft.web.utils.MultiValueConditions");
     }
 
     /**
