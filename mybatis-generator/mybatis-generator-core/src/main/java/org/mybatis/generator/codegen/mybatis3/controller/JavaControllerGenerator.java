@@ -400,7 +400,7 @@ public class JavaControllerGenerator extends AbstractJavaGenerator {
             //增加任意条件
             if (introspectedTable.getRules().isGenerateRequestVo()) {
                 String alias = introspectedTable.getTableConfiguration().getAlias();
-                String allowedColumns = columns.stream()
+                String allowedColumns = introspectedTable.getNonBlobColumns().stream()
                         .map(column -> "\"" + escapeStringForJava(column.getActualColumnName()) + "\"")
                         .collect(Collectors.joining(", "));
                 conTopClazz.addImportedType("com.vgosoft.web.utils.ParameterUtil");
