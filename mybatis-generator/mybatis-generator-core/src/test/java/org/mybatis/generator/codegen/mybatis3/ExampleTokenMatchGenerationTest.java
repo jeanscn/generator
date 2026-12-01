@@ -41,25 +41,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * 多值匹配 token 族生成验收：生成 Example 内存编译（含上游契约替身
- * {@code BoundCondition}，其 Kind 覆盖全部六种类型），并反射断言
+ * 多值匹配 token 族生成验收：生成 Example 对已安装 vgosoft-web2 工件中的真实
+ * {@code BoundCondition}（Kind 覆盖全部六种类型）内存编译，并反射断言
  * {@code andBoundCondition(BoundCondition)} 的六种分派与分组 switch 的新类型。
  *
  * @author vgosoft-agent
  */
 class ExampleTokenMatchGenerationTest {
-
-    /**
-     * 上游契约替身：与 vgosoft-web2 {@code BoundCondition} 冻结形状一致，
-     * Kind 覆盖 VALUE/LITERAL_LIKE/TOKEN_LIKE/TOKEN_ANY/TOKEN_NONE/TOKEN_COUNT。
-     * 本地仓已安装 jar 尚无新类型，替身随生成源码同批编译、子优先加载。
-     */
-    private static final String BOUND_CONDITION_SOURCE = """
-            package com.vgosoft.web.utils;
-            public record BoundCondition(Kind kind, String condition, Object value, String sqlServerValue) {
-                public enum Kind { VALUE, LITERAL_LIKE, TOKEN_LIKE, TOKEN_ANY, TOKEN_NONE, TOKEN_COUNT }
-            }
-            """;
 
     @Test
     void shouldGenerateTokenFamilyOnlyForMultiValueGate() {
@@ -178,9 +166,7 @@ class ExampleTokenMatchGenerationTest {
     }
 
     private ClassLoader compile(String generatedSource) throws Exception {
-        Map<String, String> sources = Map.of(
-                "sample.pojo.RecordExample", generatedSource,
-                "com.vgosoft.web.utils.BoundCondition", BOUND_CONDITION_SOURCE);
+        Map<String, String> sources = Map.of("sample.pojo.RecordExample", generatedSource);
         var compiler = ToolProvider.getSystemJavaCompiler();
         assertThat(compiler).as("必须使用完整 JDK 验证生成代码").isNotNull();
         DiagnosticCollector<JavaFileObject> diagnostics = new DiagnosticCollector<>();
@@ -215,8 +201,7 @@ class ExampleTokenMatchGenerationTest {
                     null, files).call())
                     .withFailMessage("生成代码编译失败：%s", diagnostics.getDiagnostics()).isTrue();
         }
-        // 契约替身须先于父加载器中的滞后 jar 生效：编译产物中的类优先返回；
-        // record 嵌套类经解析已定义时直接复用，避免重复定义 LinkageError
+        // 生成类由内存字节码定义，其余（含真实 BoundCondition）委托父加载器
         return new ClassLoader(getClass().getClassLoader()) {
             @Override
             public Class<?> loadClass(String name) throws ClassNotFoundException {

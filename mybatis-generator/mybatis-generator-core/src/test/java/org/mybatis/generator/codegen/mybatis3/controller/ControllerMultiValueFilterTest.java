@@ -31,8 +31,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  * <li>非多值字符列保留含逗号分流：逗号走同一 {@code any(...)}，无逗号走原等值方法；</li>
  * <li>listPost/exportPost 以 {@code FilterParseResult} 承载可信 SQL 与绑定条件，
  * ViewVo 类引用存在与否分别输出 {@code XxxViewVo.class}/{@code null}；</li>
- * <li>统一入口 {@code andBoundCondition(BoundCondition)} 存在（门控成立）且有 ViewVo 时才接线
- * {@code conditions()}。</li>
+ * <li>有 ViewVo 时：门控成立接线 {@code conditions()} 到 {@code andBoundCondition(BoundCondition)}；
+ * 门控不成立则输出非空即抛 {@code IllegalStateException} 的守卫，不静默丢弃条件。</li>
  * </ul>
  *
  * @author vgosoft-agent
@@ -99,13 +99,15 @@ class ControllerMultiValueFilterTest {
     }
 
     @Test
-    void listPostShouldPassViewVoClassWithoutConditionsWhenGateOff() {
-        // 有 ViewVo 但无多值列/组合条件：conditions() 恒空，不输出死接线
+    void listPostShouldGuardConditionsWhenViewVoPresentButGateOff() {
+        // 有 ViewVo 但 Example 未生成 token 族：不输出装配，多值条件非空时显式失败而非静默丢弃
         ListFixture fixture = listFixture(true, false);
         fixture.generator().addElements(fixture.output());
         String body = String.join("\n", method(fixture.output(), "listPostRecord").getBodyLines());
-        assertThat(body).contains("ParameterUtil.parseFilter(filterParam, \"r\", Set.of(\"tags_\", \"name_\"), RecordViewVo.class);");
-        assertThat(body).doesNotContain("filterResult.conditions()");
+        assertThat(body).contains("ParameterUtil.parseFilter(filterParam, \"r\", Set.of(\"tags_\", \"name_\"), RecordViewVo.class);",
+                "if (!filterResult.conditions().isEmpty()) {",
+                "throw new IllegalStateException(\"多值查询条件缺少生成的匹配支持");
+        assertThat(body).doesNotContain("criteria.andBoundCondition(bound)");
     }
 
     @Test

@@ -18,6 +18,7 @@ import org.mybatis.generator.codegen.mybatis3.model.ExampleGenerator;
 import org.mybatis.generator.codegen.mybatis3.xmlmapper.elements.ExampleWhereClauseElementGenerator;
 import org.mybatis.generator.config.ConditionOptionConfiguration;
 import org.mybatis.generator.config.ConditionTermConfiguration;
+import org.mybatis.generator.config.ColumnOverride;
 import org.mybatis.generator.config.Context;
 import org.mybatis.generator.config.JavaModelGeneratorConfiguration;
 import org.mybatis.generator.config.ModelType;
@@ -43,21 +44,28 @@ import java.io.OutputStream;
 import java.lang.reflect.Method;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.sql.Types;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import com.vgosoft.core.adapter.web.FilterParam;
+import com.vgosoft.core.annotation.CompositeQuery;
 import com.vgosoft.core.annotation.QueryCondition;
 import com.vgosoft.core.annotation.QueryConditionOption;
 import com.vgosoft.core.annotation.QueryConditionTerm;
 import com.vgosoft.core.annotation.ViewTableMeta;
+import com.vgosoft.core.constant.enums.core.MultiValueMatchModeEnum;
 import com.vgosoft.core.constant.enums.core.QueryConditionOperatorEnum;
 import com.vgosoft.core.constant.enums.core.QueryConditionValueTypeEnum;
 import com.vgosoft.core.constant.enums.view.HtmlElementTagTypeEnum;
 import com.vgosoft.web.utils.BoundCondition;
 import com.vgosoft.web.utils.BoundConditionGroup;
+import com.vgosoft.web.utils.FilterParseResult;
+import com.vgosoft.web.utils.MultiValueConditions;
+import com.vgosoft.web.utils.ParameterUtil;
 import com.vgosoft.web.utils.QueryConditionResolver;
 import com.vgosoft.web.utils.ResolvedConditions;
 
@@ -66,24 +74,14 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * T06 本地集成验收：配置 → 注解 → 真实 {@link QueryConditionResolver#resolveConditions}
- * → 内存编译的生成 Example 反射装配 → 生成 XML 渲染 BoundSql 的端到端链路。
- * 真实类（注解、BoundCondition/ResolvedConditions、resolver）来自已安装的 7.0.0-SNAPSHOT 工件。
+ * → 内存编译的生成 Example 反射装配 → 生成 XML 渲染 BoundSql 的端到端链路；
+ * 另覆盖多值字段链路：真实 {@link ParameterUtil#parseFilter}/{@link MultiValueConditions}
+ * → 生成 Example 的 {@code andBoundCondition(BoundCondition)} → 各方言 token 族分支渲染。
+ * 真实类（注解、BoundCondition/LikePattern、resolver、parseFilter）来自已安装的 7.0.0-SNAPSHOT 工件，不使用契约替身。
  *
  * @author vgosoft-agent
  */
 class QueryConditionOptionsIntegrationTest {
-
-    /**
-     * 上游契约替身：与 vgosoft-web2 {@code BoundCondition} 冻结形状一致，Kind 覆盖全部六种。
-     * 已安装 jar 尚无新类型，替身随生成源码同批编译、子优先加载；
-     * 真实 resolver 产出的滞后实例经 {@link #toContractBound} 桥接转换后送入生成代码。
-     */
-    private static final String BOUND_CONDITION_SOURCE = """
-            package com.vgosoft.web.utils;
-            public record BoundCondition(Kind kind, String condition, Object value, String sqlServerValue) {
-                public enum Kind { VALUE, LITERAL_LIKE, TOKEN_LIKE, TOKEN_ANY, TOKEN_NONE, TOKEN_COUNT }
-            }
-            """;
 
     /**
      * 与生成器产出同形的真实注解夹具：选项条件 phase_group（checkbox 多选）
@@ -204,6 +202,100 @@ class QueryConditionOptionsIntegrationTest {
         assertThat((List<?>) criteria.getClass().getMethod("getCriteria").invoke(criteria)).isEmpty();
     }
 
+    /**
+     * 多值字段真实链路注解夹具：过滤器声明 tags_ 为逗号分隔多值列。
+     */
+    @ViewTableMeta(value = "mv", listName = "多值验收", beanName = "mv",
+            filters = {@CompositeQuery(value = "tags_", multiValue = true), @CompositeQuery(value = "name_")})
+    static class MultiValueViewVo {
+    }
+
+    @Test
+    void shouldParseAssembleAndRenderMultiValueFilterEndToEnd() throws Exception {
+        IntrospectedTableMyBatis3Impl table = multiValueTable();
+        Object example = newExample(compileExample(table));
+        Object criteria = createCriteria(example);
+
+        // 真实 parseFilter：filter ALL/NONE 与 query（固定 ANY）走绑定条件，非多值列进入可信 SQL
+        FilterParam filterParam = new FilterParam();
+        filterParam.setFilter(List.of(filterItem("tags_", "a,b", "ALL"), filterItem("tags_", "x", "NONE"),
+                filterItem("name_", "n", "EQ")));
+        filterParam.setQuery(List.of(filterItem("tags_", "c", "EQ")));
+        FilterParseResult parsed = ParameterUtil.parseFilter(filterParam, "t", Set.of("tags_", "name_"),
+                MultiValueViewVo.class);
+        assertThat(parsed.trustedSql()).isEqualTo("t.name_ = 'n'");
+
+        applyParsed(criteria, parsed);
+        BoundSql boundSql = render(table, oredCriteria(example), "mysql");
+        String sql = boundSql.getSql().replaceAll("\\s+", "");
+        assertThat(sql).contains("t.name_='n'"
+                + "andconcat(',',t.tags_,',')like?escape'!'"
+                + "andconcat(',',t.tags_,',')like?escape'!'"
+                + "and(t.tags_isnullor((t.tags_isnullorconcat(',',t.tags_,',')notlike?escape'!')))"
+                + "and(concat(',',t.tags_,',')like?escape'!')");
+        assertThat(boundSql.getParameterMappings()).hasSize(4);
+        // foreach 逐项值经真实 LikePattern getter 解析
+        assertThat(boundSql.getAdditionalParameter(
+                boundSql.getParameterMappings().get(2).getProperty())).isEqualTo("%,x,%");
+    }
+
+    @Test
+    void shouldRenderMultiValueModesPerDialectAndGuardUnsupported() throws Exception {
+        IntrospectedTableMyBatis3Impl table = multiValueTable();
+
+        Object exact = criteriaWith(table, MultiValueMatchModeEnum.EXACT, "a,b");
+        String postgres = render(table, oredCriteriaOf(exact), "postgresql").getSql().replaceAll("\\s+", "");
+        assertThat(postgres).contains("(','||t.tags_||',')like?escape'!'",
+                "length(t.tags_)-length(replace(t.tags_,',',''))+1=?");
+        String sqlServer = render(table, oredCriteriaOf(exact), "sqlserver").getSql().replaceAll("\\s+", "");
+        assertThat(sqlServer).contains("(','+t.tags_+',')like?escape'!'",
+                "len(t.tags_)-len(replace(t.tags_,',',''))+1=?");
+
+        // buildExample 入口：SQL Server 分支取 LikePattern 的 SQL Server 转义模式
+        Object anyCriteria = createCriteria(newExample(compileExample(table)));
+        invokeBound(anyCriteria, MultiValueConditions.any("t.tags_", "c["));
+        BoundSql anySql = render(table, List.of(anyCriteria), "sqlserver");
+        assertThat(anySql.getSql().replaceAll("\\s+", "")).contains("WHERE(((','+t.tags_+',')like?escape'!'))");
+        assertThat(anySql.getAdditionalParameter(anySql.getParameterMappings().get(0).getProperty()))
+                .isEqualTo("%,c![,%");
+
+        assertThatThrownBy(() -> render(table, oredCriteriaOf(exact), "sqlite"))
+                .hasStackTraceContaining("不支持当前数据库方言");
+    }
+
+    private Object criteriaWith(IntrospectedTableMyBatis3Impl table, MultiValueMatchModeEnum mode, String values)
+            throws Exception {
+        Object criteria = createCriteria(newExample(compileExample(table)));
+        for (BoundCondition bound : MultiValueConditions.match(mode, "t.tags_", values)) {
+            invokeBound(criteria, bound);
+        }
+        return criteria;
+    }
+
+    private List<Object> oredCriteriaOf(Object criteria) {
+        return List.of(criteria);
+    }
+
+    private void applyParsed(Object criteria, FilterParseResult parsed) throws Exception {
+        criteria.getClass().getMethod("andTrustedCondition", String.class).invoke(criteria, parsed.trustedSql());
+        for (BoundCondition bound : parsed.conditions()) {
+            invokeBound(criteria, bound);
+        }
+    }
+
+    private void invokeBound(Object criteria, BoundCondition bound) throws Exception {
+        criteria.getClass().getMethod("andBoundCondition", BoundCondition.class).invoke(criteria, bound);
+    }
+
+    private FilterParam.FilterItem filterItem(String column, String value, String operator) {
+        FilterParam.FilterItem item = new FilterParam.FilterItem();
+        item.setColumn(column);
+        item.setValue(value);
+        item.setOperator(operator);
+        item.setType("string");
+        return item;
+    }
+
     // ===== 真实解析结果 → 生成 Example 反射装配 =====
 
     private void applyResolved(Object criteria, ResolvedConditions resolved) throws Exception {
@@ -222,28 +314,8 @@ class QueryConditionOptionsIntegrationTest {
         }
         Method group = criteriaClass.getMethod("andBoundConditionGroup", List.class);
         for (BoundConditionGroup boundGroup : resolved.groups()) {
-            // 真实 resolver 返回滞后 jar 的 BoundCondition 实例：生成代码编译于契约替身，
-            // 逐条按字段桥接为替身实例后传入（形状冻结一致，Kind 名称兼容）
-            List<List<Object>> contractGroups = new ArrayList<>();
-            for (List<BoundCondition> ors : boundGroup.orGroups()) {
-                List<Object> atoms = new ArrayList<>();
-                for (BoundCondition bound : ors) {
-                    atoms.add(toContractBound(criteriaClass.getClassLoader(), bound));
-                }
-                contractGroups.add(atoms);
-            }
-            group.invoke(criteria, contractGroups);
+            group.invoke(criteria, boundGroup.orGroups());
         }
-    }
-
-    private Object toContractBound(ClassLoader loader, BoundCondition stale) throws Exception {
-        Class<?> boundClass = loader.loadClass("com.vgosoft.web.utils.BoundCondition");
-        @SuppressWarnings({"unchecked", "rawtypes"})
-        Class<? extends Enum> kindClass = (Class<? extends Enum>)
-                loader.loadClass("com.vgosoft.web.utils.BoundCondition$Kind");
-        return boundClass.getDeclaredConstructor(kindClass, String.class, Object.class, String.class)
-                .newInstance(Enum.valueOf(kindClass, stale.kind().name()),
-                        stale.condition(), stale.value(), stale.sqlServerValue());
     }
 
     // ===== 生成 Example 内存编译（真实 BoundCondition 依赖） =====
@@ -256,8 +328,7 @@ class QueryConditionOptionsIntegrationTest {
         generator.setWarnings(new ArrayList<>());
         TopLevelClass topLevel = (TopLevelClass) generator.getCompilationUnits().get(0);
         String source = new TopLevelClassRenderer().render(topLevel);
-        return compile(Map.of(topLevel.getType().getFullyQualifiedName(), source,
-                "com.vgosoft.web.utils.BoundCondition", BOUND_CONDITION_SOURCE));
+        return compile(Map.of(topLevel.getType().getFullyQualifiedName(), source));
     }
 
     private ClassLoader compile(Map<String, String> sources) throws Exception {
@@ -295,8 +366,7 @@ class QueryConditionOptionsIntegrationTest {
                     null, files).call())
                     .withFailMessage("生成代码编译失败：%s", diagnostics.getDiagnostics()).isTrue();
         }
-        // 契约替身须先于父加载器中的滞后 jar 生效：编译产物中的类优先返回；
-        // record 嵌套类经解析已定义时直接复用，避免重复定义 LinkageError
+        // 生成类由内存字节码定义，其余（含真实 BoundCondition/LikePattern）委托父加载器
         return new ClassLoader(getClass().getClassLoader()) {
             @Override
             public Class<?> loadClass(String name) throws ClassNotFoundException {
@@ -421,6 +491,39 @@ class QueryConditionOptionsIntegrationTest {
         table.addColumn(column(context, "apply_state", "applyState"));
         table.addColumn(column(context, "del_flag", "delFlag"));
         table.initialize();
+        return table;
+    }
+
+    /**
+     * 多值链路夹具：columnOverride 声明 tags_ 多值，经 updateMultiValueColumns 打开 token 族门控。
+     */
+    private IntrospectedTableMyBatis3Impl multiValueTable() {
+        Context context = context();
+        JavaModelGeneratorConfiguration model = new JavaModelGeneratorConfiguration(context);
+        model.setTargetPackage("sample.pojo");
+        model.setTargetProject("target/test-project");
+        model.setGenerate(true);
+        context.setJavaModelGeneratorConfiguration(model);
+        TableConfiguration tc = new TableConfiguration(context, new ArrayList<>());
+        tc.setTableName("record_");
+        tc.setDomainObjectName("Record");
+        tc.setJavaModelGeneratorConfiguration(model);
+        ColumnOverride override = new ColumnOverride("tags_");
+        override.setMultiValue(true);
+        tc.addColumnOverride(override);
+        IntrospectedTableMyBatis3Impl table = new IntrospectedTableMyBatis3Impl();
+        table.setContext(context);
+        table.setTableConfiguration(tc);
+        table.setFullyQualifiedTable(new FullyQualifiedTable(null, null, "record_", "Record", null,
+                false, null, null, null, false, null, context));
+        table.setExampleWhereClauseId("Example_Where_Clause");
+        table.setMyBatis3UpdateByExampleWhereClauseId("Update_By_Example_Where_Clause");
+        IntrospectedColumn tags = column(context, "tags_", "tags");
+        tags.setJdbcType(Types.VARCHAR);
+        table.addColumn(tags);
+        table.addColumn(column(context, "name_", "name"));
+        table.initialize();
+        tc.updateMultiValueColumns(table);
         return table;
     }
 

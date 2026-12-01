@@ -106,6 +106,12 @@ public abstract class AbstractControllerElementGenerator extends AbstractGenerat
         entityCachePoType = new FullyQualifiedJavaType(String.join(".", voTargetPackage, "po", entityType.getShortName() + "CachePo"));
     }
 
+    /**
+     * 视图声明了多值列、但生成 Example 未包含 token 族匹配支持时，list/export 显式失败的异常文案。
+     */
+    protected static final String UNSUPPORTED_MULTI_VALUE_MESSAGE =
+            "多值查询条件缺少生成的匹配支持，请在生成配置中以 columnOverride.multiValue 声明该列并重新生成";
+
     protected String allowedFilterColumnsLiteral() {
         return introspectedTable.getNonBlobColumns().stream()
                 .map(column -> "\"" + StringUtility.escapeStringForJava(column.getActualColumnName()) + "\"")

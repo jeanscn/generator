@@ -96,9 +96,15 @@ public class ListElementGenerator extends AbstractControllerElementGenerator {
         postMethod.addBodyLine("if (VStringUtil.stringHasValue(filterResult.trustedSql())) {");
         postMethod.addBodyLine(" example.getOredCriteria().forEach(criteria -> criteria.andTrustedCondition(filterResult.trustedSql()));");
         postMethod.addBodyLine("}");
-        // ViewVo 缺失时多值列不可发现（columnsOf(null)=∅），统一入口存在且有 ViewVo 时才接线
-        if (introspectedTable.getTableConfiguration().hasTokenMatchConditions() && generateViewVo) {
-            postMethod.addBodyLine("example.getOredCriteria().forEach(criteria -> filterResult.conditions().forEach(bound -> criteria.andBoundCondition(bound)));");
+        // ViewVo 缺失时多值列不可发现（columnsOf(null)=∅）；有 ViewVo 但 Example 未生成 token 族时显式失败，不静默丢弃条件
+        if (generateViewVo) {
+            if (introspectedTable.getTableConfiguration().hasTokenMatchConditions()) {
+                postMethod.addBodyLine("example.getOredCriteria().forEach(criteria -> filterResult.conditions().forEach(bound -> criteria.andBoundCondition(bound)));");
+            } else {
+                postMethod.addBodyLine("if (!filterResult.conditions().isEmpty()) {");
+                postMethod.addBodyLine("throw new IllegalStateException(\"" + UNSUPPORTED_MULTI_VALUE_MESSAGE + "\");");
+                postMethod.addBodyLine("}");
+            }
         }
         if (introspectedTable.getRules().isGenerateViewVo()
                 && introspectedTable.getTableConfiguration().hasQueryConditions()) {

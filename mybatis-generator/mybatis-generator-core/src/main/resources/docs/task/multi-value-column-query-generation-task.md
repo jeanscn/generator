@@ -38,3 +38,8 @@
   - R4（低）：`generator-config-guide.md` 未记录 `columnOverride.multiValue`，仅有 DTD 注释；归主体 T07 补写。
   - R5（低）：list/export 只在 `hasTokenMatchConditions() && 生成 ViewVo` 时接线 `conditions()`。若门控为假而 ViewVo 注解被人工加了 `multiValue`，该过滤项会被移出 SQL 且不装配，条件被静默丢弃。生成 Controller 且存在字符列时门控恒真，实际触发概率很低；建议改为生成 ViewVo 即接线。
   - R6（记录）：本任务书头部“授权：未获实施授权”与“已完成”矛盾，需负责人补记实施授权的来源与范围。
+- 2026-12-02 复核后续（获批：安装 vgosoft-basic 工件、修改生成器测试、修复 R5）：
+  - R1 已关闭：在 vgosoft-basic 执行 `mvn -q install -pl vgosoft-web2 -am -DskipTests`（退出码 0），已安装工件含 `MultiValueConditions`、`FilterParseResult`、`LikePattern`、`BoundCondition$Kind`（含新类型）与 `MultiValueMatchModeEnum`。`QueryConditionOptionsIntegrationTest`、`ExampleTokenMatchGenerationTest` 删除契约替身与 `toContractBound` 桥接，改为对真实工件编译。`QueryConditionOptionsIntegrationTest` 新增 2 项多值真实链路测试：真实 `ParameterUtil.parseFilter`（ALL/NONE/query 固定 ANY/非多值列入可信 SQL）→ 生成 Example 的 `andBoundCondition(BoundCondition)` → 生成 XML 在 mysql/postgresql/sqlserver 下渲染，以及未支持方言经 `QueryDialectGuard` 失败；同时断言 foreach 经真实 `LikePattern` getter 取值，SQL Server 分支取 `![` 转义模式。
+  - R5 已修复：`ListElementGenerator`/`ExportElementGenerator` 在生成 ViewVo 且门控成立时装配 `conditions()`；门控不成立时改为输出守卫，`conditions()` 非空即抛 `IllegalStateException`（文案常量 `AbstractControllerElementGenerator.UNSUPPORTED_MULTI_VALUE_MESSAGE`），不再静默丢弃。`ControllerMultiValueFilterTest` 对应用例改为断言守卫输出。
+  - 验证：`mvn -q -pl mybatis-generator-core test -Dtest=<E01 新增 6 类 + 5 个相关回归类> -Dsurefire.failIfNoSpecifiedTests=false`，退出码 0，77 项全部通过。
+  - 仍待处理：R2（基线重录时评审）、R3/R4（配置指南，归主体 T07）、R6（授权补记）。
