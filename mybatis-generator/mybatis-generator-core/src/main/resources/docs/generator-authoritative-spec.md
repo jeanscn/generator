@@ -208,6 +208,7 @@ MySQL、MariaDB、TiDB、PolarDB、TDSQL 的 JDBC 兜底也必须调用 core-db 
 | 列表视图元数据 | `viewVo` 生成的 Java VO 与视图注解元数据：列表标识、查询/过滤字段、默认排序、列显示及工具栏等 | Vue3 列表依赖 ViewVo 配置和宿主运行时；元数据生成不等同于页面布局、服务端过滤或按钮权限实现 |
 | 表单视图元数据 | 新增/编辑/只读表单的 VO 类型与配置化表单装配 | 编辑/详情模板通过 Framework 表单配置能力装配；复杂联动仍须评估扩展点 |
 | 页面导航 | `generateHtml/pageNavigator` 按 `includeElements`（列名或容器/组件 `elementKey`）生成 `PageNavItem` 及以元素 id 为键的锚点映射 | 仅支持 editable/viewOnly；目标列、组件须实际进入静态可见的 VO 表单，tab/collapse 页签不可导航，配置及默认值见[配置指南 §7.1.3](generator-config-guide.md#713-pagenavigator) |
+| 详情展示风格 | `generateHtml.displayMode` 指定 `*Detail.vue` 查看态为 `form`（默认）或 `descriptions`（描述列表） | 只影响详情组件；`form` 产物不变，取值与渲染边界见[配置指南 §7.1.1](generator-config-guide.md#711-generatehtml-属性) |
 | 复杂部件 | 内嵌列表相关接入、附件/审批相关模板能力 | 可生成主干或提供接入位置，不表示任意业务交互均自动完成 |
 | 类型与扩展 | TypeScript 类型、共享变量、Hooks 和列表列插槽文件 | 部分文件是扩展入口；其生成条件与覆盖策略并不相同，见下文 |
 

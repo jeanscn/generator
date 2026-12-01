@@ -604,6 +604,9 @@
             8、targetProject 视图路径，默认"src/main/resources/templates"
             9、targetPackage 页面文件的基础包路径，默认使用context的htmlTargetPackage
             10、default 是否为默认页面，如果为true，则当前页面为默认页面。如果所有配置的页面都不是默认页面，则第一个页面为默认页面。
+            11、displayMode 生成的 Vue 只读详情组件（*Detail.vue）查看态展示风格："form"|"descriptions"，默认 form。
+                form 为表单项布局；descriptions 为 el-descriptions 描述列表，容器、内嵌列表、标题、审批意见、表单设计/渲染等块级元素仍按原方式渲染。
+                仅在 Vue 表单元数据使用的 default 页面配置上生效；运行时 formConfig.displayMode 可覆盖该值。
            可能的property配置：
             1、htmlHiddenFields 页面文件中隐藏的列，多个”,“分隔。将影响当前表的默认列表，列表字段范围和页面编辑时的表单；生成时校验，引用不存在的字段名将中止生成
             2、requiredColumns 页面文件中必填的列，多个”,“分隔；生成时校验，引用不存在的列名将中止生成
@@ -622,7 +625,8 @@
                 overWriteCssFile (true|false) #IMPLIED
                 targetPackage  CDATA #IMPLIED
                 targetProject CDATA #IMPLIED
-                default (true|false) #IMPLIED>
+                default (true|false) #IMPLIED
+                displayMode (form|descriptions) #IMPLIED>
 
         <!--
          页面导航器配置；所有未显式设置的默认值由生成器配置对象提供。

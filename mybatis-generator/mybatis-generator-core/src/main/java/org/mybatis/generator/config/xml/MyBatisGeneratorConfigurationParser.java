@@ -1329,6 +1329,14 @@ public class MyBatisGeneratorConfigurationParser {
         if (stringHasValue(aDefault)) {
             htmlGeneratorConfiguration.setDefaultConfig(Boolean.parseBoolean(aDefault));
         }
+        String displayMode = attributes.getProperty("displayMode");
+        if (stringHasValue(displayMode)) {
+            if (!HtmlGeneratorConfiguration.DISPLAY_MODE_FORM.equals(displayMode)
+                    && !HtmlGeneratorConfiguration.DISPLAY_MODE_DESCRIPTIONS.equals(displayMode)) {
+                throw new IllegalArgumentException("generateHtml.displayMode 仅支持 form 或 descriptions：" + displayMode);
+            }
+            htmlGeneratorConfiguration.setDisplayMode(displayMode);
+        }
 
         //计算属性及子元素
         NodeList childNodes = node.getChildNodes();

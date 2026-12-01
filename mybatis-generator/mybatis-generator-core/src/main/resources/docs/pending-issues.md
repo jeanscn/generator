@@ -3,7 +3,7 @@
 > 所属项目：`generator/mybatis-generator`
 > 模块/范围：`mybatis-generator-core`
 > 规范：[非主线问题登记与后续处理规范](D:\java\idea_projs0\trunk\vgosoft-basic\vgosoft-doc-spec\src\main\resources\docs\deferred-issue-management-standard.md)
-> 更新时间：2026-12-01
+> 更新时间：2026-12-02
 
 ## 1. 问题总览
 
@@ -27,8 +27,9 @@
 | generator-core-ISSUE-0016 | 低 | 命名一致性 | RequestVo 字段命名 `isHideIds` 与 JSON 属性名不一致 | 已定位根因并修复（2026-11-22） | 已处理（字段改 hideIds + 新增 is 前缀布尔校验器） | — | 2026-11-22 | 隐藏列表任务联调发现 |
 | generator-core-ISSUE-0020 | 中 | 数据一致性 | 条件删除事件预读集合与实际删除集合的并发一致性待确认 | 源码已定位 | 待确认 | — | 2026-11-27 | [主子表动态关系任务书 W04](D:\vscode\tmri-ui4\docs\task\master-detail-dynamic-relation-task.md) |
 | generator-core-ISSUE-0021 | 低 | 测试与基线 | 全量测试中 SaveBatch 白名单断言与无版本逻辑删除布局校验既有失败 | 已复现 | 待处理 | — | 2026-11-30 | [页面导航器生成任务书 §6](task/page-navigator-generation-task.md) |
-| generator-core-ISSUE-0022 | 低 | 数据一致性 | `onlyTables` 限定生成会截断模块聚合初始化 SQL 并改写权限排序 | 已复现 | 待处理 | — | 2026-11-30 | [vgosoft-flowable 外出授权任务书 T15](D:\java\idea_projs0\trunk\vgosoft-basic\vgosoft-flowable\src\main\resources\docs\task\delegate-authorization-implementation-task.md) |
+| generator-core-ISSUE-0022 | 低 | 数据一致性 | `onlyTables` 限定生成会截断模块聚合初始化 SQL 并改写权限排序 | 已复现 | 待处理 | — | 2026-11-30 | [vgosoft-flowable 外出授权任务书 T15](D:\java\idea_projs0\trunk\vgosoft-basic\vgosoft-flowable\src\main\resources\docs\task\delegate-authorization-implementation-task.md)；2026-12-02 tmri-serv 复现 |
 | generator-core-ISSUE-0023 | 中 | 生成逻辑 | 两阶段导入预览管线硬编码 DefaultReadListener，业务转换无法复用解析期监听器 | 已复现 | 已处理（监听器工厂钩子 + 共享解析 + 结构化错误契约落地，2026-12-01） | — | 2026-11-30 | [内嵌子表导入接入缓存提交任务书](D:\vscode\tmri-ui4\docs\task\inner-list-import-cache-task.md) |
+| generator-core-ISSUE-0024 | 中 | 生成逻辑 | 定向生成时 ViewVo 组合查询 remark 跨表串值 | 已复现 | 待处理 | — | 2026-12-02 | [tmri-serv 审批单项目选择锁定任务书](D:\java\idea_projs10\tmri_v4\tmri-serv\src\main\resources\docs\task\approval-project-select-lock-task.md) |
 
 ## 2. 问题详情
 
@@ -166,7 +167,7 @@
 - 与当前任务的关系：markdown 字段相关两项定向测试（`markdownFieldEmitsMarkdownComponentInGeneratedVo`、`markdownFieldRejectedOnPrintPages`）均通过；本问题只登记，不改断言。
 - 建议后续处理：把该用例的默认属性断言更新为 width 150 / zIndex 120，并与 pageNavigator 任务书 §4 中「edge 默认 8、滚动容器外预留」等后续演进记录对齐。
 - 责任与关联：`mybatis-generator-core` 测试维护方；关联[页面导航器生成任务书](task/page-navigator-generation-task.md)。
-- 更新与关闭记录：2026-11-16 首次登记，低/已复现/待处理；本轮只登记，不修改断言或默认值。
+- 更新与关闭记录：2026-11-16 首次登记，低/已复现/待处理；本轮只登记，不修改断言或默认值。2026-12-01 在 [vgoForm 描述列表展示模式任务书](D:\vscode\tmri-ui4\packages\framework\docs\task\vgo-form-descriptions-display-mode-task.md) 回归中再次复现（17 项中仅此 1 项失败，新增 displayMode 用例 3 项通过），状态不变。
 - 根因与修复（2026-11-15 关闭）：8 项失败分三类。①基线漂移（2 项）：已提交的 query-condition 组合条件特性将 Example 的 `andXxxAnyCondition` 改为 `andXxxRegexp`、实体 `anyWhereCondition` 描述由「任意过滤条件」改为「受限条件表达式…」、Controller `andAnyCondition` 改为 `andRegexp`/`andTrustedCondition` 并引入 `parseCondition`/`parseFilterMap` 列白名单，属合法变更，按批准方案重录 `consumer-current-v1-parser-baseline.zip`（16 个文件逐项核对均属上述变更）与 `SensitiveGenerationTest.offlineOutputBaseline` 四个场景×三层摘要（实体层与 TS 层变化，服务实现层不变）。②Excel 夹具（6 项）：`ExcelImportWorkflowGenerationTest` 与 `ImportScopeAuditTest` 通过 `consumerXml` 读取漂移的实时消费配置（`sensitive_word` 的 `excelVo` 由 `generate="false"` 改为 `generate="true" includeFields="…"`），改为固定快照 `consumerSnapshotXml` 消除配置漂移。③孤儿 import（生成逻辑缺陷）：`VoExcelGenerator` 经 `buildOverrideColumn` 为派生转换字段（如 `categoryText`/`strategyText`）登记 `@Dict`/`@DictEnum` 导入后，字段又被 `exportIncludeFields` 过滤掉，遗留孤儿 import；修复为仅在 include 过滤下构建会被导出的转换属性。全量复跑 684 项 0 失败 5 跳过通过。
 - 后续约束：`DisabledServiceEntryGenerationTest` 与 `VueUiConventionAuditTest` 仍通过 `consumerXml` 读取实时消费配置，当前不失败但存在后续漂移风险，宜在后续统一固定到快照；`VoExcelGenerator` 孤儿 import 修复的确定性回归建议由既有 `ImportScopeAuditTest`（revision 场景含 `excelVo` 路径）覆盖，若消费配置再次关闭 `excelVo` 需另立固定夹具。
 - 更新与关闭记录：2026-11-15 首次登记，中/已复现/待处理；同日全量复跑 681 项，8 项失败仍为原失败集合，新增兼容测试及组合条件定向测试 28 项全部通过。2026-11-15 定位根因并按批准方案修复：重录 CAS 原始输出基线、更新敏感离线基线摘要、将 Excel/Import 审计夹具固定到快照配置、修复 `VoExcelGenerator` 孤儿 import；全量 684 项 0 失败 5 跳过通过，问题关闭。
@@ -273,7 +274,7 @@
 - 与当前任务的关系：非主线问题，本轮已在消费仓恢复相关文件，未修改生成器。
 - 建议后续处理：限定生成时聚合产物跳过或按表片段合并，排序沿用全量口径；或在文档中注明限定生成后需恢复聚合文件。
 - 责任与关联：`mybatis-generator-core` 初始化 SQL 生成维护方，负责人待指定。
-- 更新与关闭记录：2026-11-30 首次登记，低 / 已复现 / 待处理；未修改。
+- 更新与关闭记录：2026-11-30 首次登记，低 / 已复现 / 待处理；未修改。2026-12-02 tmri-serv 以 `onlyTables`（9 张审批表）+ `updateModuleData/updateMenuData=false` 定向生成复现同类漂移：各表 `data-permission[-action]-*.sql` 仍被重写为新结构，且 tmri-ui4 对应 Vue 视图的 `permissionKey` 随之改变，与已部署权限数据可能不一致；已在消费仓 `svn revert` 恢复，状态不变。
 
 ### generator-core-ISSUE-0023 两阶段导入预览管线硬编码 DefaultReadListener，业务转换无法复用解析期监听器
 
@@ -285,3 +286,14 @@
 - 建议后续处理：生成器在预览/确认管线增加受保护 `createExcelImportReadListener()` 钩子（默认返回 DefaultReadListener），业务子类仅重写钩子注入业务监听器；同时评估监听器错误收集模式（抛整批 vs 结构化逐行）与 VgoExcelImportRowErrorVo 的通用映射。
 - 责任与关联：`mybatis-generator-core` 生成维护方，负责人待指定；关联[内嵌子表导入接入缓存提交任务书](D:\vscode\tmri-ui4\docs\task\inner-list-import-cache-task.md)。
 - 更新与关闭记录：2026-11-30 首次登记，中 / 源码已定位 / 待处理。2026-12-01 按二期方案落地并关闭：`ExcelImportWorkflowElement` 现生成受保护 `createExcelImportReadListener(param)` 工厂钩子（默认裸监听器），共享解析入口 `parseExcelImport` 供 `import/preview` 与新契约 `import` 直写端点复用；监听器错误契约同步结构化——vgosoft-excel 插件 `DefaultReadListener` 新增 `recordError`/`getRowErrors`（显式结构化优先、「第N行」字符串兜底），`BoundedReadResult` 扩展 `errors` 组件，`VgoExcelValidationException` 可携带 `rowErrors`；`ExcelImportWorkflowGenerationTest` 11 项按新契约重写并通过，mybatis3 包回归与既有基线一致。
+
+### generator-core-ISSUE-0024 定向生成时 ViewVo 组合查询 remark 跨表串值
+
+- 发现来源：2026-12-02 tmri-serv 审批单"项目编号"弹窗禁用（`disabledExpression`）定向生成 9 张审批表后的产物比对。
+- 位置与证据：多张审批表 `pojo\vo\Tmri*ViewVo.java` 中 `execute_type` 列的 CompositeQuery remark 被统一改写为"变更后方式"（仅 `tmri_execute_change` 配置该文案），这些文件在生成前与 SVN 基线一致、生成配置未改动该列。
+- 问题现象与触发条件：同一次生成会话处理多表时，同名列的组合查询描述疑似共享可变状态，后处理表沿用前表的 remark。
+- 影响与分级依据：中。查询条件标签显示错误，且漂移不易察觉，可能随其他改动一起提交。
+- 与当前任务的关系：非主线；本轮已 `svn revert` 恢复受影响 ViewVo，未修改生成器。
+- 建议后续处理：排查 CompositeQuery/列 remark 的缓存或对象复用，按表隔离；补充多表同名列 remark 不串值的回归测试。
+- 责任与关联：`mybatis-generator-core` Vo 生成维护方，负责人待指定；关联 [审批单项目选择锁定任务书](D:\java\idea_projs10\tmri_v4\tmri-serv\src\main\resources\docs\task\approval-project-select-lock-task.md)。
+- 更新与关闭记录：2026-12-02 首次登记，中 / 已复现 / 待处理；未修改。

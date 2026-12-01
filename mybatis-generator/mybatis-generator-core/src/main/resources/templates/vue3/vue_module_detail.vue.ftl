@@ -11,6 +11,9 @@
              </#if>
              :showBlankRow="showBlankRow"
              :viewStatus="viewStatus"
+             <#if displayMode == "descriptions">
+             displayMode="descriptions"
+             </#if>
              :hideRequiredAsterisk="true"
              labelSuffix=":"
         <#if hasInnerList>

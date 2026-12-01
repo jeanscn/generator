@@ -383,6 +383,52 @@ public class VueUiConventionAuditTest {
                 + xml.substring(htmlEnd);
     }
 
+    @Test
+    void displayModeDescriptionsEmitsOnlyOnDetailComponent() throws Exception {
+        Map<String, String> contents = generateVueFiles(withGenerateHtmlAttribute(
+                CasConsumerBaselineTest.consumerXml(), "displayMode=\"descriptions\""));
+
+        assertThat(fileEndingWith(contents, "SensitiveWordDetail.vue")).contains("displayMode=\"descriptions\"");
+        assertThat(fileEndingWith(contents, "SensitiveWordEdit.vue")).doesNotContain("displayMode");
+    }
+
+    @Test
+    void displayModeDefaultsToFormWithoutEmittingProp() throws Exception {
+        Map<String, String> defaults = generateVueFiles(CasConsumerBaselineTest.consumerXml());
+        Map<String, String> explicitForm = generateVueFiles(withGenerateHtmlAttribute(
+                CasConsumerBaselineTest.consumerXml(), "displayMode=\"form\""));
+
+        String detail = fileEndingWith(defaults, "SensitiveWordDetail.vue");
+        assertThat(detail).doesNotContain("displayMode");
+        assertThat(fileEndingWith(explicitForm, "SensitiveWordDetail.vue")).isEqualTo(detail);
+    }
+
+    @Test
+    void displayModeRejectsUnknownValue() throws Exception {
+        String xml = withGenerateHtmlAttribute(CasConsumerBaselineTest.consumerXml(), "displayMode=\"table\"");
+        assertThatThrownBy(() -> new ConfigurationParser(new ArrayList<>())
+                .parseConfiguration(new StringReader(xml)))
+                .satisfies(error -> assertThat(allExceptionMessages(error)).contains("displayMode"));
+    }
+
+    private static String fileEndingWith(Map<String, String> contents, String fileName) {
+        return contents.entrySet().stream()
+                .filter(entry -> entry.getKey().endsWith(fileName))
+                .map(Map.Entry::getValue)
+                .findFirst()
+                .orElseThrow();
+    }
+
+    private static String withGenerateHtmlAttribute(String xml, String attribute) {
+        int tableStart = xml.indexOf("<table ignore=\"false\" tableName=\"sensitive_word\"");
+        int htmlStart = xml.indexOf("<generateHtml", tableStart);
+        if (tableStart < 0 || htmlStart < 0) {
+            throw new IllegalStateException("consumer test configuration is missing the sensitive_word HTML page");
+        }
+        int insertAt = htmlStart + "<generateHtml".length();
+        return xml.substring(0, insertAt) + " " + attribute + xml.substring(insertAt);
+    }
+
     private static String withPageNavigator(String xml, String includeElements) {
         return withPageNavigator(xml, includeElements, "");
     }

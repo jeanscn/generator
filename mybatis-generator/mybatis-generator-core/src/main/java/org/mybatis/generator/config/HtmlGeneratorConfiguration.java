@@ -33,6 +33,15 @@ public class HtmlGeneratorConfiguration extends AbstractGeneratorConfiguration {
     private boolean overWriteJsFile;
 
     private boolean defaultConfig = true;
+
+    /**
+     * Vue 只读详情组件（*Detail.vue）的查看态展示风格：form-表单项布局（默认），descriptions-描述列表
+     */
+    private String displayMode = DISPLAY_MODE_FORM;
+
+    public static final String DISPLAY_MODE_FORM = "form";
+
+    public static final String DISPLAY_MODE_DESCRIPTIONS = "descriptions";
     /**
      *  指定页面表格不显示的列
      */

@@ -115,6 +115,9 @@ public class Vue3FormFilesPlugin extends PluginAdapter {
         freeMakerContext.put("moduleId", Mb3GenUtil.getModelId(introspectedTable));
         // innerList
         freeMakerContext.put("hasInnerList", htmlGeneratorConfiguration != null && !htmlGeneratorConfiguration.getHtmlElementInnerListConfiguration().isEmpty());
+        // 详情组件查看态展示风格
+        freeMakerContext.put("displayMode", htmlGeneratorConfiguration != null
+                ? htmlGeneratorConfiguration.getDisplayMode() : HtmlGeneratorConfiguration.DISPLAY_MODE_FORM);
 
         addPageNavigatorProps(freeMakerContext, introspectedTable, htmlGeneratorConfiguration);
 

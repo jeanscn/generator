@@ -1252,6 +1252,7 @@ src/main/resources/sql/init/data-menu-<moduleKeyword小写>.sql
 | `overWriteJsFile` | 已有静态 JS 文件是否允许覆盖 | `false` | html | 作用于 JQuery 插件的 JS/min.js。 |
 | `overWriteCssFile` | 已有 CSS 文件是否允许覆盖 | `false` | html | 仅在实际生成样式文件时有意义。 |
 | `default` | 选择共用表单元数据的页面配置 | **`true`**（`defaultConfig` 初值） | vue3和html | Vue 表单注解取第一个 default=true 的配置；若全为 false 则取第一个。多个页面应显式设定，不能按 DTD 注释推断省略为 false。 |
+| `displayMode` | Vue 只读详情组件 `*Detail.vue` 的查看态展示风格 | `form` | vue3 | 可选 `form`（表单项布局）/ `descriptions`（`el-descriptions` 描述列表）；其他值解析时报错。仅 Vue 表单元数据所用的默认页面配置生效；`form` 不输出属性，产物与旧版一致。`descriptions` 时在 `vgoForm` 上输出 `displayMode="descriptions"`，渲染规则见 Framework [组件指南 §1.10](D:\vscode\tmri-ui4\packages\framework\docs\components-reuse-capability-overview.md#110-查看态描述列表展示模式displaymode)；运行时 `formConfig.displayMode` 可覆盖。 |
 | `key` | DTD 预留页面键 | 无；`parseHtml` 未读取 | vue3和html | **未生效**，不用于选择 Vue3 页面或表单。 |
 
 **多页面配置的两个不同选择规则**：Vue3 文件是否生成按整张表“是否存在已启用的 editable/viewOnly”判断；`VueHtmMetaAnnotationPlugin` 则从所有页面配置中选择上述默认配置，**不按 generate/type 过滤**。因此 `generate="false"` 仍可能成为 VO 表单注解来源；改为 print 也不等于关闭表单元数据。表单注解还要求对应 VO/字段实际生成且插件生效，不能只看前端输出目录。
