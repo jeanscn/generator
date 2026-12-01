@@ -53,7 +53,7 @@ class QueryConditionControllerElementsTest {
                 .isLessThan(body.indexOf("QueryConditionResolver.resolve"));
         assertThat(fixture.output.getImportedTypes())
                 .anySatisfy(i -> assertThat(i.getFullyQualifiedName()).isEqualTo("com.vgosoft.web.utils.QueryConditionResolver"))
-                .anySatisfy(i -> assertThat(i.getFullyQualifiedName()).isEqualTo("com.vgosoft.web.utils.BoundCondition"))
+                .anySatisfy(i -> assertThat(i.getFullyQualifiedName()).isEqualTo("com.vgosoft.core.util.BoundCondition"))
                 .anySatisfy(i -> assertThat(i.getFullyQualifiedName()).isEqualTo("sample.Support.RecordViewVo"));
     }
 

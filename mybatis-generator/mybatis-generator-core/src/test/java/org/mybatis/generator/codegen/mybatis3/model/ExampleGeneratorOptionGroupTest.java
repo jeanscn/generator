@@ -63,7 +63,7 @@ class ExampleGeneratorOptionGroupTest {
                 "case LITERAL_LIKE -> atoms.add(new Criterion(bound.condition(), bound.value(), bound.sqlServerValue(), false));",
                 "case TOKEN_LIKE, TOKEN_ANY, TOKEN_NONE, TOKEN_COUNT -> atoms.add(new Criterion(bound));",
                 "criteria.add(new Criterion(groups));");
-        assertThat(source).contains("import com.vgosoft.web.utils.BoundCondition;");
+        assertThat(source).contains("import com.vgosoft.core.util.BoundCondition;");
         compileInMemory(source);
     }
 
@@ -86,8 +86,8 @@ class ExampleGeneratorOptionGroupTest {
     private void compileInMemory(String source) {
         Map<String, String> sources = Map.of(
                 "sample.pojo.RecordExample", source,
-                "com.vgosoft.web.utils.BoundCondition", """
-                        package com.vgosoft.web.utils;
+                "com.vgosoft.core.util.BoundCondition", """
+                        package com.vgosoft.core.util;
                         public record BoundCondition(Kind kind, String condition, Object value, String sqlServerValue) {
                             public enum Kind { VALUE, LITERAL_LIKE, TOKEN_LIKE, TOKEN_ANY, TOKEN_NONE, TOKEN_COUNT }
                         }

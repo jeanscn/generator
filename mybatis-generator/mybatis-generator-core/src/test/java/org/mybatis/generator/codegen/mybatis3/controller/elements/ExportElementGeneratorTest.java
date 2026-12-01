@@ -324,7 +324,7 @@ class ExportElementGeneratorTest {
                 """);
         sources.put("com.vgosoft.web.utils.FilterParseResult", """
                 package com.vgosoft.web.utils;
-                public record FilterParseResult(String trustedSql, java.util.List<BoundCondition> conditions) {}
+                public record FilterParseResult(String trustedSql, java.util.List<com.vgosoft.core.util.BoundCondition> conditions) {}
                 """);
         sources.put("com.vgosoft.plugins.excel.pojo.vo.VgoExportRequestVo", """
                 package com.vgosoft.plugins.excel.pojo.vo;

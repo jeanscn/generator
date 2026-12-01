@@ -110,7 +110,7 @@ public class ListElementGenerator extends AbstractControllerElementGenerator {
                 && introspectedTable.getTableConfiguration().hasQueryConditions()) {
             parentElement.addImportedType(entityViewVoType);
             parentElement.addImportedType("com.vgosoft.web.utils.QueryConditionResolver");
-            parentElement.addImportedType("com.vgosoft.web.utils.BoundCondition");
+            parentElement.addImportedType("com.vgosoft.core.util.BoundCondition");
             boolean optionConditions = introspectedTable.getTableConfiguration().hasOptionQueryConditions();
             if (optionConditions) {
                 parentElement.addImportedType("com.vgosoft.web.utils.ResolvedConditions");

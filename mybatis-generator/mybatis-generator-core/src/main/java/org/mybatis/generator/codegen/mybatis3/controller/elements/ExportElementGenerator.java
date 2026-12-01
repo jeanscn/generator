@@ -213,7 +213,7 @@ public class ExportElementGenerator extends AbstractControllerElementGenerator {
                     && introspectedTable.getTableConfiguration().hasQueryConditions()) {
                 parent.addImportedType(entityViewVoType);
                 parent.addImportedType("com.vgosoft.web.utils.QueryConditionResolver");
-                parent.addImportedType("com.vgosoft.web.utils.BoundCondition");
+                parent.addImportedType("com.vgosoft.core.util.BoundCondition");
                 boolean optionConditions = introspectedTable.getTableConfiguration().hasOptionQueryConditions();
                 if (optionConditions) {
                     // 选项型条件走分组解析：平铺谓词与 OR 组谓词均以 AND 并入各 Criteria

@@ -83,10 +83,10 @@ class ExampleTokenMatchGenerationTest {
     void shouldCompileAndDispatchSixKinds() throws Exception {
         ClassLoader loader = compile(exampleSource(queryTable(true)));
         Object criteria = createCriteria(loader);
-        Class<?> boundClass = loader.loadClass("com.vgosoft.web.utils.BoundCondition");
+        Class<?> boundClass = loader.loadClass("com.vgosoft.core.util.BoundCondition");
         Method dispatch = criteria.getClass().getMethod("andBoundCondition", boundClass);
         java.lang.reflect.Constructor<?> ctor = boundClass.getDeclaredConstructor(
-                loader.loadClass("com.vgosoft.web.utils.BoundCondition$Kind"),
+                loader.loadClass("com.vgosoft.core.util.BoundCondition$Kind"),
                 String.class, Object.class, String.class);
 
         for (String kindName : new String[]{"VALUE", "LITERAL_LIKE", "TOKEN_LIKE",
@@ -110,10 +110,10 @@ class ExampleTokenMatchGenerationTest {
     void shouldDispatchTokenKindsUnderMultiValueOnlyGate() throws Exception {
         ClassLoader loader = compile(exampleSource(multiValueTable()));
         Object criteria = createCriteria(loader);
-        Class<?> boundClass = loader.loadClass("com.vgosoft.web.utils.BoundCondition");
+        Class<?> boundClass = loader.loadClass("com.vgosoft.core.util.BoundCondition");
         Method dispatch = criteria.getClass().getMethod("andBoundCondition", boundClass);
         java.lang.reflect.Constructor<?> ctor = boundClass.getDeclaredConstructor(
-                loader.loadClass("com.vgosoft.web.utils.BoundCondition$Kind"),
+                loader.loadClass("com.vgosoft.core.util.BoundCondition$Kind"),
                 String.class, Object.class, String.class);
 
         dispatch.invoke(criteria, ctor.newInstance(enumConstant(loader, "TOKEN_ANY"),
@@ -136,9 +136,9 @@ class ExampleTokenMatchGenerationTest {
     void shouldAssembleTokenAtomInsideGroup() throws Exception {
         ClassLoader loader = compile(exampleSource(queryTable(true)));
         Object criteria = createCriteria(loader);
-        Class<?> boundClass = loader.loadClass("com.vgosoft.web.utils.BoundCondition");
+        Class<?> boundClass = loader.loadClass("com.vgosoft.core.util.BoundCondition");
         java.lang.reflect.Constructor<?> ctor = boundClass.getDeclaredConstructor(
-                loader.loadClass("com.vgosoft.web.utils.BoundCondition$Kind"),
+                loader.loadClass("com.vgosoft.core.util.BoundCondition$Kind"),
                 String.class, Object.class, String.class);
         Object bound = ctor.newInstance(enumConstant(loader, "TOKEN_ANY"),
                 "t.tags_", List.of("p"), null);
@@ -232,7 +232,7 @@ class ExampleTokenMatchGenerationTest {
     private Object enumConstant(ClassLoader loader, String name) throws Exception {
         @SuppressWarnings({"unchecked", "rawtypes"})
         Class<? extends Enum> kindClass = (Class<? extends Enum>)
-                loader.loadClass("com.vgosoft.web.utils.BoundCondition$Kind");
+                loader.loadClass("com.vgosoft.core.util.BoundCondition$Kind");
         return Enum.valueOf(kindClass, name);
     }
 

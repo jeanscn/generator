@@ -381,7 +381,7 @@ public class ExampleGenerator extends AbstractJavaGenerator {
             method.setVisibility(JavaVisibility.PROTECTED);
             method.setConstructor(true);
             method.addParameter(new Parameter(
-                    new FullyQualifiedJavaType("com.vgosoft.web.utils.BoundCondition"), "bound"));
+                    new FullyQualifiedJavaType("com.vgosoft.core.util.BoundCondition"), "bound"));
             method.addBodyLine("super();");
             method.addBodyLine("this.condition = bound.condition();");
             method.addBodyLine("this.value = bound.value();");
@@ -750,11 +750,11 @@ public class ExampleGenerator extends AbstractJavaGenerator {
             answer.addMethod(getTokenLikeMethod());
         }
         if (introspectedTable.getTableConfiguration().hasTokenMatchConditions()) {
-            topLevelClass.addImportedType("com.vgosoft.web.utils.BoundCondition");
+            topLevelClass.addImportedType("com.vgosoft.core.util.BoundCondition");
             answer.addMethod(getBoundConditionDispatchMethod());
         }
         if (introspectedTable.getTableConfiguration().hasOptionQueryConditions()) {
-            topLevelClass.addImportedType("com.vgosoft.web.utils.BoundCondition");
+            topLevelClass.addImportedType("com.vgosoft.core.util.BoundCondition");
             answer.addMethod(getBoundConditionGroupMethod());
         }
         return answer;
@@ -1068,7 +1068,7 @@ public class ExampleGenerator extends AbstractJavaGenerator {
         method.setVisibility(JavaVisibility.PUBLIC);
         method.setReturnType(FullyQualifiedJavaType.getCriteriaInstance());
         method.addParameter(new Parameter(
-                new FullyQualifiedJavaType("com.vgosoft.web.utils.BoundCondition"), "bound"));
+                new FullyQualifiedJavaType("com.vgosoft.core.util.BoundCondition"), "bound"));
         method.addBodyLine("if (bound == null) {");
         method.addBodyLine("return (Criteria) this;");
         method.addBodyLine("}");
@@ -1119,7 +1119,7 @@ public class ExampleGenerator extends AbstractJavaGenerator {
         method.setVisibility(JavaVisibility.PUBLIC);
         method.setReturnType(FullyQualifiedJavaType.getCriteriaInstance());
         method.addParameter(new Parameter(
-                new FullyQualifiedJavaType("java.util.List<java.util.List<com.vgosoft.web.utils.BoundCondition>>"),
+                new FullyQualifiedJavaType("java.util.List<java.util.List<com.vgosoft.core.util.BoundCondition>>"),
                 "orGroups"));
         method.addBodyLine("if (orGroups == null || orGroups.isEmpty()) {");
         method.addBodyLine("return (Criteria) this;");
