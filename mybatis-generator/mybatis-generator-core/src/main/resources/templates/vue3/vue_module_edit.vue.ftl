@@ -97,7 +97,9 @@
             width: ${pageNavigator.width},
             railWidth: ${pageNavigator.railWidth},
             tickGap: ${pageNavigator.tickGap},
-            maxHeight: ${pageNavigator.maxHeight},
+            <#if pageNavigator.maxHeight??>
+            maxHeight: ${pageNavigator.maxHeight?c},
+            </#if>
             edge: ${pageNavigator.edge},
             theme: "${pageNavigator.theme?js_string}",
             showTitle: ${pageNavigator.showTitle?c},

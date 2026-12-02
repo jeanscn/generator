@@ -20,7 +20,7 @@
 | generator-core-ISSUE-0009 | 中 | 依赖兼容 | `vgosoft-tool:7.0.0-SNAPSHOT` 的 `VArrayUtil.merge` 新增受检异常导致生成器无法全量编译 | 已复现 | 已解决（生成器适配异常契约） | 复核通过 | 2026-11-07 | [审计字段自动填充任务书](task/audit-field-filling-task.md) T08 |
 | generator-core-ISSUE-0010 | 中 | 权限 | `generateController` 缺少按接口简称排除 `@PreAuthorize` 的配置 | 已实现并回归 | 已处理（apiPermissions 白名单） | — | 2026-11-20 | [接口权限白名单任务书](task/api-permission-whitelist-task.md) |
 | generator-core-ISSUE-0011 | 中 | 测试与基线 | 全量测试中既有基线漂移与 Excel 导入夹具失败 | 已定位根因并修复（2026-11-15） | 已处理（基线重录 + 夹具固定快照 + 孤儿 import 生成逻辑修复） | — | 2026-11-15 | VgoTable 查询表单 W2 |
-| generator-core-ISSUE-0012 | 低 | 测试与基线 | `pageNavigatorGeneratesMatchingEditAndDetailAnchorsWithComponentDefaults` 期望 width 220/zIndex 60 与当前默认 150/120 不符 | 已复现 | 待处理（基线断言需随默认值演进更新） | — | 2026-11-16 | [表单 Markdown 字段支持任务书](task/markdown-form-field-task.md) |
+| generator-core-ISSUE-0012 | 低 | 测试与基线 | `pageNavigatorGeneratesMatchingEditAndDetailAnchorsWithComponentDefaults` 期望 width 220/zIndex 60 与当前默认 150/120 不符 | 已复现 | 已处理（2026-12-02 断言对齐默认 width 180 / zIndex 120） | — | 2026-11-16 | [表单 Markdown 字段支持任务书](task/markdown-form-field-task.md) |
 | generator-core-ISSUE-0013 | 中 | 测试与基线 | Service Impl 输出演进导致 CAS 基线 3 个 Impl 文件与两个哈希基线的服务实现层漂移 | 已复现并归因（合入提交 5c98f5e9 等） | 待处理（需负责人批准重录基线/摘要） | — | 2026-11-20 | [接口权限白名单任务书](task/api-permission-whitelist-task.md) 回归旁路发现 |
 | generator-core-ISSUE-0014 | 低 | 测试与基线 | 消费配置精简重构触发 consumerXml 夹具漂移 | 已复现并归因 | 部分处理（夹具固定快照，遗留基线待 ISSUE-0013 授权重录） | — | 2026-11-20 | 敏感词精简重构回归旁路发现 |
 | generator-core-ISSUE-0015 | 中 | 生成逻辑 | 数据库列无默认值时生成 `this.field = ;` 空初始化表达式 | 已复现 | 待处理 | — | 2026-11-20 | 敏感词精简重构 S03 旁路发现 |
@@ -169,7 +169,7 @@
 - 与当前任务的关系：markdown 字段相关两项定向测试（`markdownFieldEmitsMarkdownComponentInGeneratedVo`、`markdownFieldRejectedOnPrintPages`）均通过；本问题只登记，不改断言。
 - 建议后续处理：把该用例的默认属性断言更新为 width 150 / zIndex 120，并与 pageNavigator 任务书 §4 中「edge 默认 8、滚动容器外预留」等后续演进记录对齐。
 - 责任与关联：`mybatis-generator-core` 测试维护方；关联[页面导航器生成任务书](task/page-navigator-generation-task.md)。
-- 更新与关闭记录：2026-11-16 首次登记，低/已复现/待处理；本轮只登记，不修改断言或默认值。2026-12-01 在 [vgoForm 描述列表展示模式任务书](D:\vscode\tmri-ui4\packages\framework\docs\task\vgo-form-descriptions-display-mode-task.md) 回归中再次复现（17 项中仅此 1 项失败，新增 displayMode 用例 3 项通过），状态不变。
+- 更新与关闭记录：2026-11-16 首次登记，低/已复现/待处理；本轮只登记，不修改断言或默认值。2026-12-01 在 [vgoForm 描述列表展示模式任务书](D:\vscode\tmri-ui4\packages\framework\docs\task\vgo-form-descriptions-display-mode-task.md) 回归中再次复现（17 项中仅此 1 项失败，新增 displayMode 用例 3 项通过），状态不变。2026-12-02 用户确认默认宽度统一为 180，断言对齐生成器当前默认 `width: 180`、`zIndex: 120`，`VueUiConventionAuditTest` 全部通过，关闭。
 - 根因与修复（2026-11-15 关闭）：8 项失败分三类。①基线漂移（2 项）：已提交的 query-condition 组合条件特性将 Example 的 `andXxxAnyCondition` 改为 `andXxxRegexp`、实体 `anyWhereCondition` 描述由「任意过滤条件」改为「受限条件表达式…」、Controller `andAnyCondition` 改为 `andRegexp`/`andTrustedCondition` 并引入 `parseCondition`/`parseFilterMap` 列白名单，属合法变更，按批准方案重录 `consumer-current-v1-parser-baseline.zip`（16 个文件逐项核对均属上述变更）与 `SensitiveGenerationTest.offlineOutputBaseline` 四个场景×三层摘要（实体层与 TS 层变化，服务实现层不变）。②Excel 夹具（6 项）：`ExcelImportWorkflowGenerationTest` 与 `ImportScopeAuditTest` 通过 `consumerXml` 读取漂移的实时消费配置（`sensitive_word` 的 `excelVo` 由 `generate="false"` 改为 `generate="true" includeFields="…"`），改为固定快照 `consumerSnapshotXml` 消除配置漂移。③孤儿 import（生成逻辑缺陷）：`VoExcelGenerator` 经 `buildOverrideColumn` 为派生转换字段（如 `categoryText`/`strategyText`）登记 `@Dict`/`@DictEnum` 导入后，字段又被 `exportIncludeFields` 过滤掉，遗留孤儿 import；修复为仅在 include 过滤下构建会被导出的转换属性。全量复跑 684 项 0 失败 5 跳过通过。
 - 后续约束：`DisabledServiceEntryGenerationTest` 与 `VueUiConventionAuditTest` 仍通过 `consumerXml` 读取实时消费配置，当前不失败但存在后续漂移风险，宜在后续统一固定到快照；`VoExcelGenerator` 孤儿 import 修复的确定性回归建议由既有 `ImportScopeAuditTest`（revision 场景含 `excelVo` 路径）覆盖，若消费配置再次关闭 `excelVo` 需另立固定夹具。
 - 更新与关闭记录：2026-11-15 首次登记，中/已复现/待处理；同日全量复跑 681 项，8 项失败仍为原失败集合，新增兼容测试及组合条件定向测试 28 项全部通过。2026-11-15 定位根因并按批准方案修复：重录 CAS 原始输出基线、更新敏感离线基线摘要、将 Excel/Import 审计夹具固定到快照配置、修复 `VoExcelGenerator` 孤儿 import；全量 684 项 0 失败 5 跳过通过，问题关闭。
@@ -243,7 +243,7 @@
 - 与当前任务的关系：与 htmlMarkDownDescriptor/默认上传兜底改造无关，属既有漂移；按规范只登记，不擅自改测试期望或源码默认值（涉及默认产物口径，需负责人确认期望值方向）。
 - 建议后续处理：与负责人确认缺省值口径后同步两侧（测试期望或 `PageNavigatorConfiguration` 默认值）；该用例同文件中 `pageNavigatorMapsConfiguredComponentProperties` 因显式传 width=300/zIndex=80 不受影响。
 - 责任与关联：`mybatis-generator-core` 页面导航生成与测试维护方；关联 commit ca9ebb08「增强锁查询与页面导航生成」引入的默认值调整。
-- 更新与关闭记录：2026-11-26 首次登记，低 / 源码已定位 / 待处理；未修改相关代码与测试。
+- 更新与关闭记录：2026-11-26 首次登记，低 / 源码已定位 / 待处理；未修改相关代码与测试。2026-12-02 用户确认默认宽度统一为 180：`PageNavigatorConfiguration.width` 与 Framework `VgoPageNav` 默认值改为 180，断言对齐 `width: 180`、`zIndex: 120`，`VueUiConventionAuditTest` 全部通过，关闭（与 ISSUE-0012 同源）。
 
 ### generator-core-ISSUE-0020 条件删除事件预读集合与实际删除集合的并发一致性待确认
 

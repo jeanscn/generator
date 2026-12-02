@@ -24,6 +24,7 @@ import org.mybatis.generator.internal.rules.ConditionalModelRules;
 
 import java.sql.Types;
 import java.util.ArrayList;
+import java.util.function.Consumer;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -186,5 +187,80 @@ class ViewMetaAnnotationPluginTest {
                 "@QueryConditionOption(value = \"active\", remark = \"启用\"");
         assertThat(viewVo.getImportedTypes().stream().map(Object::toString).toList())
                 .anySatisfy(type -> assertThat(type).isEqualTo("com.vgosoft.core.annotation.QueryConditionOption"));
+    }
+
+    // 验证 viewVo.enablePreview=true 时 ViewTableMeta 输出 enablePreview = true。
+    @Test
+    void enablePreviewTrueEmitsAnnotationItem() {
+        TopLevelClass viewVo = generateViewVoAnnotations(v -> v.setEnablePreview(true));
+        assertThat(String.join("\n", viewVo.getAnnotations())).contains("enablePreview = true");
+    }
+
+    // 验证未设置或显式关闭 enablePreview 时注解文本不输出 enablePreview，与既有产物逐字一致。
+    @Test
+    void enablePreviewUnsetOrFalseOmitsAnnotationItem() {
+        assertThat(String.join("\n", generateViewVoAnnotations(v -> {}).getAnnotations()))
+                .doesNotContain("enablePreview");
+        assertThat(String.join("\n", generateViewVoAnnotations(v -> v.setEnablePreview(false)).getAnnotations()))
+                .doesNotContain("enablePreview");
+    }
+
+    private TopLevelClass generateViewVoAnnotations(Consumer<VoViewGeneratorConfiguration> viewCustomizer) {
+        Context context = new Context(ModelType.CONDITIONAL);
+        context.setId("test");
+        context.setAppKeyword("test");
+        try {
+            var plugins = Context.class.getDeclaredField("pluginAggregator");
+            plugins.setAccessible(true);
+            plugins.set(context, new PluginAggregator());
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+        JavaModelGeneratorConfiguration modelConfiguration = new JavaModelGeneratorConfiguration(context);
+        modelConfiguration.setTargetPackage("sample.pojo");
+        modelConfiguration.setTargetProject("target/test-project");
+        modelConfiguration.getProperties().setProperty("rootClass", "sample.AbstractRecord");
+        context.setJavaModelGeneratorConfiguration(modelConfiguration);
+
+        TableConfiguration tableConfiguration = new TableConfiguration(context, new ArrayList<>());
+        tableConfiguration.setTableName("record_");
+        tableConfiguration.setDomainObjectName("Record");
+        tableConfiguration.setAlias("r");
+        VoGeneratorConfiguration voGenerator = new VoGeneratorConfiguration(context, tableConfiguration);
+        VoViewGeneratorConfiguration viewConfiguration =
+                new VoViewGeneratorConfiguration(context, tableConfiguration);
+        viewCustomizer.accept(viewConfiguration);
+        voGenerator.setVoViewConfiguration(viewConfiguration);
+        tableConfiguration.setVoGeneratorConfiguration(voGenerator);
+
+        IntrospectedTableMyBatis3Impl table = (IntrospectedTableMyBatis3Impl) ObjectFactory.createIntrospectedTable(
+                tableConfiguration,
+                new FullyQualifiedTable(null, null, "record_", "Record", null, true, null, null, null, false, null,
+                        context),
+                context);
+        table.setBaseRecordType("sample.Record");
+        table.setRemarks("记录");
+        IntrospectedColumn column = new IntrospectedColumn();
+        column.setContext(context);
+        column.setActualColumnName("name_");
+        column.setJavaProperty("name");
+        column.setJdbcType(Types.VARCHAR);
+        column.setJdbcTypeName("VARCHAR");
+        column.setFullyQualifiedJavaType(FullyQualifiedJavaType.getStringInstance());
+        column.setRemarks("名称");
+        table.addColumn(column);
+        table.initialize();
+        table.setRules(new ConditionalModelRules(table) {
+            @Override
+            public boolean isGenerateViewVo() {
+                return true;
+            }
+        });
+
+        ViewMetaAnnotationPlugin plugin = new ViewMetaAnnotationPlugin();
+        plugin.setContext(context);
+        TopLevelClass viewVo = new TopLevelClass("sample.RecordViewVo");
+        plugin.voModelViewClassGenerated(viewVo, table);
+        return viewVo;
     }
 }

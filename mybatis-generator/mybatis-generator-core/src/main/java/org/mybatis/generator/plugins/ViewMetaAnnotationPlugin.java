@@ -144,6 +144,7 @@ public class ViewMetaAnnotationPlugin extends PluginAdapter {
         viewTableMetaDesc.setDetailFormIn(voViewGeneratorConfiguration.getDetailFormIn());
         viewTableMetaDesc.setEditFormIn(voViewGeneratorConfiguration.getEditFormIn());
         viewTableMetaDesc.setShowActionColumn(voViewGeneratorConfiguration.getShowActionColumn());
+        viewTableMetaDesc.setEnablePreview(voViewGeneratorConfiguration.isEnablePreview());
         viewTableMetaDesc.setDefaultSort(voViewGeneratorConfiguration.getDefaultSort());
         //createUrl
         String createUrl = "";

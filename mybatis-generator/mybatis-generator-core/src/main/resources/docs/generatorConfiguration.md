@@ -53,3 +53,5 @@ I'll create an updated Java class hierarchy merged property table that includes 
 | totalText                                  | String | "合计" | | | ✓ | 汇总行文本                 |
 | uiFrameType                                | ViewVoUiFrameEnum | null | | | ✓ | UI框架类型                |
 | viewMenuElIcon                             | String | null | | | ✓ | 视图菜单的Element UI图标     |
+| **来自VoViewGeneratorConfiguration**        ||||||
+| enablePreview                              | boolean | false | | | | 是否允许列表使用行数据预览模式（仅注解来源视图生效） |

@@ -723,6 +723,7 @@ for (Class<?> type = entityClass; type != null && type != Object.class; type = t
 | `defaultFilterExpr` | 默认过滤表达式 | 属于生成器/后端查询表达式，不是可信客户端权限条件；核验别名、列名、占位符及方言 |
 | `parentMenuId`、`viewMenuIcon`、`viewMenuElIcon`、`enableShortcut` | 默认视图菜单元数据 | 菜单只在完整菜单生成条件满足时追加；父节点必须已存在并纳入初始化链路 |
 | `editFormIn`、`detailFormIn` | 编辑和详情的打开方式元数据 | 按 DTD 的 `inner` / `dialog` / `drawer` 配置，并与宿主组件支持方式一致 |
+| `enablePreview` | 是否允许列表使用行数据预览模式 | 取值 `true`/`false`，缺省 `false`；适用 vue3：经 `@ViewTableMeta` 传递，仅注解来源视图生效；开启后需重新生成该模块的 ViewVo 与 Detail，未开启的模块继续使用弹窗查看 |
 
 `queryColumns`、`fuzzyColumns`、`filterColumns` 是三个互相独立的字段集合，分别对应列表页的「精确/复合查询」「模糊检索」「过滤」三种输入，缺一不可、不能互相替代：
 
@@ -742,7 +743,7 @@ for (Class<?> type = entityClass; type != null && type != Object.class; type = t
 
 `toolbar="WF_IMPORT"` 可配置主列表导入工作流按钮（生成 ID：`top-custom-wf-import`）；内嵌列表可用 `vxeListButtons="INNER_WF_IMPORT"` 配置对应按钮（生成 ID：`inner-list-wf-import`）。两者沿用各自默认 handler，并标记为可配置操作。它们只提供操作元数据和快速配置入口，不实现前端预览/提交交互，也不会自动调用 `import/preview`、`import`；运行时须由宿主或业务前端实现对应交互。不要把新 ID 与旧 `IMPORT` / `INNER_IMPORT` 同时配置在同一列表并假定旧导入弹窗会处理新工作流。
 
-属性解析成功不等于进入默认视图注解。当前 `ViewMetaAnnotationPlugin` 显式传递 `tableType`、合计行、表单打开方式、`showActionColumn`、`defaultSort`、`indexColumn`、查询/过滤与按钮描述、分类树 URL、包含/排除列、类名及路由；默认显示及列顺序写入字段级 `@ViewColumnMeta`。`listKey`、`title`、`size`、`enablePager`、固定列属性、`showRowNumber` 等没有被该插件传入默认 `ViewTableMeta`；`title` 会独立用于生成菜单标题。不要只依据 DTD 声明推断实际产物。
+属性解析成功不等于进入默认视图注解。当前 `ViewMetaAnnotationPlugin` 显式传递 `tableType`、合计行、表单打开方式、`showActionColumn`、`enablePreview`、`defaultSort`、`indexColumn`、查询/过滤与按钮描述、分类树 URL、包含/排除列、类名及路由；默认显示及列顺序写入字段级 `@ViewColumnMeta`。`listKey`、`title`、`size`、`enablePager`、固定列属性、`showRowNumber` 等没有被该插件传入默认 `ViewTableMeta`；`title` 会独立用于生成菜单标题。不要只依据 DTD 声明推断实际产物。
 
 `defaultDisplayFields` 是 ViewVo 属性名列表，只影响已有展示字段的默认列展示与顺序；它不创建关联字段、不执行 ID 到名称转换，也不替代后端查询/映射。例如 `defaultDisplayFields="categoryText"` 只有在 ViewVo 实际含有 `categoryText`（并有可靠的值来源或字典转换声明）时才成立。通常仍须保留 `categoryId` 作为编辑表单保存的 ID 字段，再另有 `categoryText` 展示属性；对 `categoryText` 加 `@ViewColumnMeta(columnName="category_id")` 以绑定原业务列，并确认其 Dict/MapStruct 转换链。若列表或详情也要显示中文，检查后端返回值上该转换能实际执行，不能只通过前端把 ID 换成 option label。
 
@@ -1300,12 +1301,13 @@ src/main/resources/sql/init/data-menu-<moduleKeyword小写>.sql
 | `trigger` | 展开方式 | `auto` | vue3 | `auto` / `hover` / `click`。 |
 | `placement` | 导航位置 | `right` | vue3 | `left` / `right`。 |
 | `offset` | 锚点顶部偏移 | `0` | vue3 | 整数；可为负数。 |
-| `width` / `railWidth` / `tickGap` / `maxHeight` | 展开宽度、收缩轨宽、刻度间距、最大高度 | `220` / `36` / `14` / `640` | vue3 | 正整数；按 `VgoPageNav` 的组件契约解释。 |
+| `width` / `railWidth` / `tickGap` | 展开宽度、收缩轨宽、刻度间距 | `180` / `36` / `14` | vue3 | 正整数；按 `VgoPageNav` 的组件契约解释。 |
+| `maxHeight` | 面板最大高度 | 未设置（不输出，组件充满外部容器，上下各留 15px） | vue3 | 正整数；配置后取 min(maxHeight, 充满高度)。 |
 | `edge` | 整页模式的水平边距；局部容器模式的上下安全间距 | `8` | vue3 | 非负整数；局部模式的水平刻度区位置由容器外侧预留区确定。 |
 | `theme` | 主题 | `auto` | vue3 | `auto` / `light` / `dark`。 |
 | `showTitle` | 是否显示标题栏 | `true` | vue3 | `true` / `false`。 |
 | `scrollContainer` | 滚动容器 CSS 选择器 | 未设置（`VgoForm` 自动解析实际滚动容器） | vue3 | 显式配置时使用非空选择器字符串；未找到局部容器时使用整页模式。 |
-| `zIndex` | 层级 | `60` | vue3 | 非负整数。 |
+| `zIndex` | 层级 | `120` | vue3 | 非负整数。 |
 
 ```xml
 <generateHtml generate="true" type="editable" default="true">

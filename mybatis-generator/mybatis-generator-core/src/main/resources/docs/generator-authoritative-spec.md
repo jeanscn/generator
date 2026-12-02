@@ -237,7 +237,7 @@ MySQL、MariaDB、TiDB、PolarDB、TDSQL 的 JDBC 兜底也必须调用 core-db 
 | 菜单期初数据 | ViewVo 标题、图标、`enableShortcut`、table/context 菜单设置 | 只有 ViewVo 本次实际生成且插件回调允许、Context `updateMenuData=true`、table `isModules=true`、有效 `parentMenuId` 非空时才收集默认视图菜单 INSERT；ViewVo 父 ID 优先，否则回退到 Context，无隐式父菜单默认值。两项布尔开关缺省均为 `false`；已有 ViewVo 被生成策略跳过时不会因其已存在而收集菜单行。 |
 | 附加视图结构 | `additionalProperty`、`innerListView` 及其他 DTD 允许的 `viewVo` 子节点 | 按实际插件和模板验证各子配置的效果；配置存在不代表跨宿主统一的交互承诺 |
 
-DTD/Parser 接受属性并不代表它会进入默认 `@ViewTableMeta`。当前插件显式传递 `tableType`、合计行、表单打开方式、`showActionColumn`、`defaultSort`、`indexColumn`、查询/过滤及按钮描述、`categoryTreeUrl`、包含/排除列、类名和路由等；列默认显示及顺序写入字段级 `@ViewColumnMeta`。例如 `listKey`、`title`、`size`、`enablePager`、固定列属性和 `showRowNumber` 并未由该插件传入默认视图注解；其中 `title` 另用于菜单。详见配置指南第 5.2 节的版本限制与源码入口。
+DTD/Parser 接受属性并不代表它会进入默认 `@ViewTableMeta`。当前插件显式传递 `tableType`、合计行、表单打开方式、`showActionColumn`、`enablePreview`、`defaultSort`、`indexColumn`、查询/过滤及按钮描述、`categoryTreeUrl`、包含/排除列、类名和路由等；列默认显示及顺序写入字段级 `@ViewColumnMeta`。例如 `listKey`、`title`、`size`、`enablePager`、固定列属性和 `showRowNumber` 并未由该插件传入默认视图注解；其中 `title` 另用于菜单。详见配置指南第 5.2 节的版本限制与源码入口。
 
 版本注意：当前 DTD 对 `viewVo.enablePager` 接受 `true|false|simple|auto`，但当前 Parser 将其交给 `Boolean.parseBoolean`，因此只有文本 `true` 会解析为真，`simple` / `auto` 实际解析为假。`enablePager` 也不是 `ViewTableMeta` 注解成员，不应把它描述为 Vue3 运行时分页模式配置。依赖分页显示模式的项目须先核对实际模板/宿主契约；若要改变通用生成语义，应修正并测试生成器，而不是依赖 DTD 允许值推测效果。
 

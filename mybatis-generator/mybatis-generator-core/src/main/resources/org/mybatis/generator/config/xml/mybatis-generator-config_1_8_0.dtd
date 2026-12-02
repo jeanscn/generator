@@ -643,6 +643,7 @@
                 3、trigger 展开方式：auto-自动，hover-悬停，click-点击；默认 auto。
                 4、placement 位置：left-左侧，right-右侧；默认 right。
                 5、offset、width、railWidth、tickGap、maxHeight、edge、zIndex 为像素或层级数值；
+                   maxHeight 未设置时不输出，组件充满外部容器并上下各留 15px；
                    theme 可选 auto、light、dark；showTitle 可选 true、false。
                 6、scrollContainer 为可选滚动容器 CSS 选择器；省略时由 VgoForm 自动解析实际滚动容器，
                    无局部容器时使用整页模式。局部容器外侧预留与导航定位遵循 Framework 组件契约；
@@ -1708,6 +1709,7 @@
             31、showRowNumber 是否显示序号列，true显示，false不显示。缺省值true
             32、editFormIn 编辑表单打开方式，inner-内嵌，dialog-弹窗，drawer-抽屉，默认inner
             33、detailFormIn 详情表单打开方式，inner-内嵌，dialog-弹窗，drawer-抽屉，默认inner
+            34、enablePreview 是否允许列表使用行数据预览模式，true/false，默认 false
             property配置：无
             说明：
             1、defaultFilterExpr 为数据库sql表达式。注意要使用单个等号“=”。
@@ -1751,7 +1753,8 @@
                 showRowNumber (true|false) #IMPLIED
                 editFormIn (inner|dialog|drawer) #IMPLIED
                 detailFormIn (inner|dialog|drawer) #IMPLIED
-                enableShortcut (true|false) #IMPLIED>
+                enableShortcut (true|false) #IMPLIED
+                enablePreview (true|false) #IMPLIED>
         <!--
             用于配置列表列的覆盖信息
             属性信息：

@@ -1,7 +1,7 @@
 <!--
 * ${ OVERRIDABLE_FLAG }
 * @description ${ tableRemark }显示详情
-* @version: detail template version 1.0.9
+* @version: detail template version 1.0.10
 -->
 <template>
     <vgoForm v-if="formConfigReady" v-model="_formData" ref="vgoFormRef"
@@ -75,7 +75,9 @@
             width: ${pageNavigator.width},
             railWidth: ${pageNavigator.railWidth},
             tickGap: ${pageNavigator.tickGap},
-            maxHeight: ${pageNavigator.maxHeight},
+            <#if pageNavigator.maxHeight??>
+            maxHeight: ${pageNavigator.maxHeight?c},
+            </#if>
             edge: ${pageNavigator.edge},
             theme: "${pageNavigator.theme?js_string}",
             showTitle: ${pageNavigator.showTitle?c},
@@ -141,15 +143,28 @@
     <#if workflowEnabled >
     const isTaskAttributesLoaded = ref(false);
     provide('isTaskAttributesLoaded', isTaskAttributesLoaded);
+
+    const loadTaskAttributes = async (id: string) => {
+        const taskAttributes = await currentTaskAttributesStore.getCurrentTaskAttributesWithFetch(id);
+        if (_formData.value?.id !== id) return; // 已切换到其他记录，丢弃过期结果
+        _formData.value['actionList'] = taskAttributes?.taskExtAttributes?.actionList || [];
+        _formData.value['taskAttributes'] = taskAttributes;
+    };
+
+    watch(() => _formData.value?.id, async (newId, oldId) => {
+        if (!oldId || !newId || newId === oldId) return;
+        currentTaskAttributesStore.deleteCurrentTaskAttributes(oldId);
+        isTaskAttributesLoaded.value = false;
+        await loadTaskAttributes(newId);
+        isTaskAttributesLoaded.value = true;
+    });
     </#if>
 
     onMounted( <#if workflowEnabled > async </#if> () => {
         fetchFormConfigAsync(_formConfig);
         <#if workflowEnabled >
         if(!!_formData.value && _formData.value['workflowEnabled']===1){
-            const taskAttributes = await currentTaskAttributesStore.getCurrentTaskAttributesWithFetch(_formData.value?.id ?? '');
-            _formData.value['actionList'] = taskAttributes?.taskExtAttributes?.actionList||[];
-            _formData.value['taskAttributes'] = taskAttributes;
+            await loadTaskAttributes(_formData.value?.id ?? '');
         }
         isTaskAttributesLoaded.value = true;
         </#if>

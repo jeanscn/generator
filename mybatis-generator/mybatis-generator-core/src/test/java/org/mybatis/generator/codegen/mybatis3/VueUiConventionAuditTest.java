@@ -96,14 +96,14 @@ public class VueUiConventionAuditTest {
                     .contains("trigger: \"auto\"")
                     .contains("placement: \"right\"")
                     .contains("offset: 0")
-                    .contains("width: 220")
+                    .contains("width: 180")
                     .contains("railWidth: 36")
                     .contains("tickGap: 14")
-                    .contains("maxHeight: 640")
+                    .doesNotContain("maxHeight:")
                     .contains("edge: 8")
                     .contains("theme: \"auto\"")
                     .contains("showTitle: true")
-                    .contains("zIndex: 60");
+                    .contains("zIndex: 120");
         }
     }
 

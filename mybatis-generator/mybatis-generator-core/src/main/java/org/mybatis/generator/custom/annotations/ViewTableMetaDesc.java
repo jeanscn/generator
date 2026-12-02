@@ -109,6 +109,8 @@ public class ViewTableMetaDesc extends AbstractAnnotation {
 
     private String showActionColumn = "default";
 
+    private boolean enablePreview = false;
+
     private String editFormIn;
 
     private String detailFormIn;
@@ -250,6 +252,9 @@ public class ViewTableMetaDesc extends AbstractAnnotation {
         }
         if (VStringUtil.isNotBlank(this.showActionColumn) && !"default".equals(this.showActionColumn)) {
             items.add(VStringUtil.format("showActionColumn = \"{0}\"", this.getShowActionColumn()));
+        }
+        if (this.enablePreview) {
+            items.add("enablePreview = true");
         }
         if (this.fuzzyColumns.length > 0) {
             items.add(VStringUtil.format("fuzzyColumns = '{'{0}'}'", String.join(", ", this.fuzzyColumns)));
