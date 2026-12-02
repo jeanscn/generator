@@ -186,7 +186,9 @@ public class Vue3FormFilesPlugin extends PluginAdapter {
         pageNavigatorProps.put("width", pageNavigator.getWidth());
         pageNavigatorProps.put("railWidth", pageNavigator.getRailWidth());
         pageNavigatorProps.put("tickGap", pageNavigator.getTickGap());
-        pageNavigatorProps.put("maxHeight", pageNavigator.getMaxHeight());
+        if (pageNavigator.getMaxHeight() != null) {
+            pageNavigatorProps.put("maxHeight", pageNavigator.getMaxHeight());
+        }
         pageNavigatorProps.put("edge", pageNavigator.getEdge());
         pageNavigatorProps.put("theme", pageNavigator.getTheme());
         pageNavigatorProps.put("showTitle", pageNavigator.isShowTitle());

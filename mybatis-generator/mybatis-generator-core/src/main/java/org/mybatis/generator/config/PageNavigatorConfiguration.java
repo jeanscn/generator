@@ -26,13 +26,14 @@ public class PageNavigatorConfiguration {
 
     private int offset;
 
-    private int width = 150;
+    private int width = 180;
 
     private int railWidth = 36;
 
     private int tickGap = 14;
 
-    private int maxHeight = 640;
+    /** 面板最大高度；未配置时不输出，由组件充满外部容器。 */
+    private Integer maxHeight;
 
     private int edge = 8;
 

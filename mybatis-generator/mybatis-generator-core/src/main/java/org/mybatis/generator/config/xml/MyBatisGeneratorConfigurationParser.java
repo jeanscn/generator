@@ -1502,12 +1502,15 @@ public class MyBatisGeneratorConfigurationParser {
         configuration.setWidth(parsePageNavigatorInteger(attributes, "width", configuration.getWidth()));
         configuration.setRailWidth(parsePageNavigatorInteger(attributes, "railWidth", configuration.getRailWidth()));
         configuration.setTickGap(parsePageNavigatorInteger(attributes, "tickGap", configuration.getTickGap()));
-        configuration.setMaxHeight(parsePageNavigatorInteger(attributes, "maxHeight", configuration.getMaxHeight()));
+        if (attributes.getProperty("maxHeight") != null) {
+            configuration.setMaxHeight(parsePageNavigatorInteger(attributes, "maxHeight", 0));
+        }
         configuration.setEdge(parsePageNavigatorInteger(attributes, "edge", configuration.getEdge()));
         configuration.setZIndex(parsePageNavigatorInteger(attributes, "zIndex", configuration.getZIndex()));
 
         if (configuration.getWidth() <= 0 || configuration.getRailWidth() <= 0
-                || configuration.getTickGap() <= 0 || configuration.getMaxHeight() <= 0
+                || configuration.getTickGap() <= 0
+                || (configuration.getMaxHeight() != null && configuration.getMaxHeight() <= 0)
                 || configuration.getEdge() < 0 || configuration.getZIndex() < 0) {
             throw new IllegalArgumentException("generateHtml.pageNavigator 的宽度、高度和间距必须为正数，edge 与 zIndex 不得小于零");
         }
@@ -3614,6 +3617,10 @@ public class MyBatisGeneratorConfigurationParser {
         String enableShortcut = attributes.getProperty("enableShortcut");
         if (stringHasValue(enableShortcut)) {
             voViewGeneratorConfiguration.setEnableShortcut(Boolean.parseBoolean(enableShortcut));
+        }
+        String enablePreview = attributes.getProperty("enablePreview");
+        if (stringHasValue(enablePreview)) {
+            voViewGeneratorConfiguration.setEnablePreview(Boolean.parseBoolean(enablePreview));
         }
         //EqualsAndHashCodeColumns
         String equalsHashCode = attributes.getProperty(PropertyRegistry.ANY_EQUALS_AND_HASH_CODE);
