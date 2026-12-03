@@ -27,9 +27,9 @@ public class VoViewGeneratorConfiguration extends AbstractTableListCommonConfigu
     private Boolean enableShortcut;
 
     /**
-     * 是否允许列表使用行数据预览模式，仅注解来源视图生效，缺省 false
+     * 是否允许列表使用行数据预览模式，仅注解来源视图生效，缺省 true
      */
-    private boolean enablePreview = false;
+    private boolean enablePreview = true;
 
     private Set<HtmlButtonGeneratorConfiguration> htmlButtons = new HashSet<>();
 
