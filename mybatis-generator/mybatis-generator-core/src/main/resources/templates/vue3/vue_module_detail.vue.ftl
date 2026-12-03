@@ -1,7 +1,7 @@
 <!--
 * ${ OVERRIDABLE_FLAG }
 * @description ${ tableRemark }显示详情
-* @version: detail template version 1.0.10
+* @version: detail template version 1.0.11
 -->
 <template>
     <vgoForm v-if="formConfigReady" v-model="_formData" ref="vgoFormRef"
@@ -38,13 +38,18 @@
     </#if>
     <#if workflowEnabled >
     import { useCurrentTaskAttributesStore } from '@vgosoft/framework/workflow/store/currentTaskAttributes';
+    import { showError } from '@vgosoft/framework/utils/actionFeedback';
+    import { useI18n } from 'vue-i18n';
 
     const currentTaskAttributesStore = useCurrentTaskAttributesStore();
+    const i18n = useI18n();
     </#if>
     const formConfigStore = useFormConfigStore();
 
+    type DetailModel = T${ modelName }<#if workflowEnabled > & { workflowEnabled?: number }</#if>;
+
     const props = defineProps({
-        modelValue: { type: Object as PropType<T${ modelName }>, default: EMPTY_OBJECT },
+        modelValue: { type: Object as PropType<DetailModel>, default: EMPTY_OBJECT },
         formConfig: { type: Object as PropType<TFormConfig>, default: EMPTY_OBJECT },       //允许父级组件缓存formConfig
         viewStatus: { type: Number as PropType<number>, default: 1 },                       //是否为查看状态
         dataId: { type: String as PropType<string>, default: null },                       //数据id
@@ -90,7 +95,7 @@
     </#if>
     const vgoFormRef = ref();
     const _formConfig = ref<TFormConfig>(props.formConfig);
-    const _formData = ref<T${ modelName }>(props.modelValue);
+    const _formData = ref<DetailModel>(props.modelValue);
     const formConfigReady = ref(false);
 
     const emit = defineEmits([
@@ -144,36 +149,41 @@
     const isTaskAttributesLoaded = ref(false);
     provide('isTaskAttributesLoaded', isTaskAttributesLoaded);
 
-    const loadTaskAttributes = async (id: string) => {
-        const taskAttributes = await currentTaskAttributesStore.getCurrentTaskAttributesWithFetch(id);
-        if (_formData.value?.id !== id) return; // 已切换到其他记录，丢弃过期结果
-        _formData.value['actionList'] = taskAttributes?.taskExtAttributes?.actionList || [];
-        _formData.value['taskAttributes'] = taskAttributes;
-    };
-
-    watch(() => _formData.value?.id, async (newId, oldId) => {
-        if (!oldId || !newId || newId === oldId) return;
-        currentTaskAttributesStore.deleteCurrentTaskAttributes(oldId);
-        isTaskAttributesLoaded.value = false;
-        await loadTaskAttributes(newId);
-        isTaskAttributesLoaded.value = true;
-    });
+    watch([_formData, () => _formData.value?.id, () => _formData.value?.workflowEnabled],
+        async ([data, businessKey, workflowEnabled], _previous, onCleanup) => {
+            isTaskAttributesLoaded.value = false;
+            if (!data) return;
+            data['actionList'] = [];
+            data['taskAttributes'] = null;
+            if (workflowEnabled !== 1 || !businessKey) {
+                isTaskAttributesLoaded.value = true;
+                return;
+            }
+            let active = true;
+            onCleanup(() => {
+                active = false;
+                currentTaskAttributesStore.deleteCurrentTaskAttributes(businessKey);
+            });
+            try {
+                const taskAttributes = await currentTaskAttributesStore.getCurrentTaskAttributesWithFetchOrThrow(businessKey);
+                if (!active) return;
+                data['actionList'] = taskAttributes?.taskExtAttributes?.actionList || [];
+                data['taskAttributes'] = taskAttributes;
+                isTaskAttributesLoaded.value = true;
+            } catch (error) {
+                if (active) showError(error instanceof Error ? error : undefined, i18n.t('vxeTable.actionWarning.fetchFail', [businessKey]));
+            }
+        }
+    , { immediate: true, flush: 'sync' });
     </#if>
 
-    onMounted( <#if workflowEnabled > async </#if> () => {
+    onMounted(() => {
         fetchFormConfigAsync(_formConfig);
-        <#if workflowEnabled >
-        if(!!_formData.value && _formData.value['workflowEnabled']===1){
-            await loadTaskAttributes(_formData.value?.id ?? '');
-        }
-        isTaskAttributesLoaded.value = true;
-        </#if>
     });
 
     onUnmounted(() => {
         <#if workflowEnabled >
         if(_formData.value){
-            currentTaskAttributesStore.deleteCurrentTaskAttributes(_formData.value?.id ?? '');
             _formData.value['actionList'] = [];
             _formData.value['taskAttributes'] = {};
         }

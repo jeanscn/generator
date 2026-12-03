@@ -1,7 +1,7 @@
 <!--
 * ${ OVERRIDABLE_FLAG }
 * @description ${ tableRemark }编辑组件
-* @version: edit template version 1.0.9
+* @version: edit template version 1.0.10
 -->
 <template>
     <vgoForm
@@ -203,13 +203,13 @@
                 data.taskAttributes = null;
             });
             try {
-                const taskAttributes = await currentTaskAttributesStore.getCurrentTaskAttributesWithFetch(businessKey);
+                const taskAttributes = await currentTaskAttributesStore.getCurrentTaskAttributesWithFetchOrThrow(businessKey);
                 if (!active) return;
                 data.actionList = taskAttributes?.taskExtAttributes?.actionList || [];
                 data.taskAttributes = taskAttributes;
                 isTaskAttributesLoaded.value = true;
             } catch (error) {
-                if (active) showError(error, i18n.t('vxeTable.actionWarning.fetchFail', [businessKey]));
+                if (active) showError(error instanceof Error ? error : undefined, i18n.t('vxeTable.actionWarning.fetchFail', [businessKey]));
             }
         }
     , { immediate: true, flush: 'sync' });

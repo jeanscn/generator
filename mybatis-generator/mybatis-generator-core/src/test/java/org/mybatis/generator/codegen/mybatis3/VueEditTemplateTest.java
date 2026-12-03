@@ -32,6 +32,7 @@ class VueEditTemplateTest {
                                 "@update:modelValue=\"onModelUpdate\"")
                         .doesNotContain("<#if", "${ modelName }", "deep: true");
                 assertThat(output.contains("useCurrentTaskAttributesStore")).isEqualTo(workflow);
+                assertThat(output.contains("getCurrentTaskAttributesWithFetchOrThrow(businessKey)")).isEqualTo(workflow);
                 assertThat(output.contains("defaultInnerListButtonActionHandler")).isEqualTo(innerList);
             }
         }
