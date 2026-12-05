@@ -16,6 +16,8 @@ import java.util.List;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
+import org.mybatis.generator.internal.util.StringUtility;
+
 import static org.mybatis.generator.codegen.mybatis3.MyBatis3FormattingUtilities.getAliasedEscapedColumnName;
 import static org.mybatis.generator.internal.util.StringUtility.escapeStringForJava;
 
@@ -131,12 +133,29 @@ public class ExportElementGenerator extends AbstractControllerElementGenerator {
         parent.addMethod(columns);
         String columnsCall = columns.getName() + "()";
 
+        // 排序字段中文标题补充表：与 @ExcelProperty 同源取列短注释，供 ExportSupport 兜底解析
+        // 未进入导出列的字段（如审计列），避免排序下拉回退显示为属性名
+        Method sortLabels = createMethod("exportSortLabels");
+        sortLabels.setReturnType(new FullyQualifiedJavaType("java.util.Map<java.lang.String, java.lang.String>"));
+        sortLabels.addBodyLine("Map<String, String> labels = new LinkedHashMap<>();");
+        introspectedTable.getAllColumns().stream().filter(column -> !column.isBlobColumn())
+                .forEach(column -> {
+                    String remark = column.getRemarks(true);
+                    if (StringUtility.stringHasValue(remark) && !"--".equals(remark)) {
+                        sortLabels.addBodyLine("labels.put(\"" + escapeStringForJava(column.getJavaProperty())
+                                + "\", \"" + escapeStringForJava(remark) + "\");");
+                    }
+                });
+        sortLabels.addBodyLine("return Collections.unmodifiableMap(labels);");
+        parent.addMethod(sortLabels);
+        String labelsCall = sortLabels.getName() + "()";
+
         Method metadata = createMethod("exportOptions");
         metadata.setReturnType(getResponseResult(ReturnTypeEnum.RESPONSE_RESULT_MODEL,
                 new FullyQualifiedJavaType("com.vgosoft.plugins.excel.pojo.vo.VgoExportOptionsViewVo"), parent));
         exportAnnotations(metadata, parent, "export/options", RequestMethodEnum.GET, "导出选项");
         metadata.addBodyLine("VgoExportOptionsViewVo options = ExportSupport.metadata("
-                + entityExcelVoType.getShortName() + ".class, " + columnsCall + ");");
+                + entityExcelVoType.getShortName() + ".class, " + columnsCall + ", " + labelsCall + ");");
         metadata.addBodyLine("options.setMaxScopeIds(500);");
         metadata.addBodyLine("Set<String> allowed = " + allowedCall + ";");
         metadata.addBodyLine("options.setColumns(options.getColumns().stream()"

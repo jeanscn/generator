@@ -63,7 +63,7 @@ class ExportElementGeneratorTest {
         assertThat(method(fixture, "exportOptionsRecord").getAnnotations().toString())
                 .contains("@GetMapping", "export/options");
         assertThat(String.join("\n", method(fixture, "exportOptionsRecord").getBodyLines()))
-                .contains("options.setMaxScopeIds(500)");
+                .contains("options.setMaxScopeIds(500)", "exportSortLabelsRecord()");
         for (String reset : List.of("query.setIgnorePermissionAnnotation(false);", "query.setIgnoreDeleteFlag(false);",
                 "query.setAnyWhereCondition(null);", "query.setOrderByClause(null);")) {
             assertThat(body.indexOf(reset)).isGreaterThanOrEqualTo(0).isLessThan(body.indexOf("buildExample(query)"));
@@ -87,6 +87,19 @@ class ExportElementGeneratorTest {
         assertThat(String.join("\n", method(fixture, "exportBatchRecord").getBodyLines()))
                 .contains("PageHelper.offsetPage(offset, size, false).setReasonable(false)",
                         "!result.isSuccess()", "finally", "PageHelper.clearPage()");
+    }
+
+    @Test
+    void shouldEmitSortLabelsFromColumnRemarksForNonExcelColumns() {
+        Fixture fixture = fixture(true);
+        fixture.table.getBaseColumns().get(0).setRemarks("记录名称");
+        fixture.table.getBaseColumns().add(column(fixture.context, "plain_", "plain"));
+        fixture.generator.addElements(fixture.output);
+        String labels = String.join("\n", method(fixture, "exportSortLabelsRecord").getBodyLines());
+        assertThat(labels).contains("labels.put(\"name\", \"记录名称\")")
+                .doesNotContain("recordKey", "plain");
+        assertThat(String.join("\n", method(fixture, "exportOptionsRecord").getBodyLines()))
+                .contains("ExportSupport.metadata(RecordExcelVo.class, exportSortColumnsRecord(), exportSortLabelsRecord())");
     }
 
     @Test
@@ -363,6 +376,7 @@ class ExportElementGeneratorTest {
                 public class ExportSupport {
                 public static List<ExportColumn> schema(Class<?> type) { return List.of(); }
                 public static VgoExportOptionsViewVo metadata(Class<?> type, Map<String,String> columns) { return null; }
+                public static VgoExportOptionsViewVo metadata(Class<?> type, Map<String,String> columns, Map<String,String> labels) { return null; }
                 public static void validate(VgoExportOptionsVo options, Class<?> type, Map<String,String> columns) {}
                 public static String orderBy(VgoExportOptionsVo o, Map<String,String> c, String d, String p) { return ""; }
                 public static List<String> ids(VgoExportOptionsVo options) { return List.of(); }
