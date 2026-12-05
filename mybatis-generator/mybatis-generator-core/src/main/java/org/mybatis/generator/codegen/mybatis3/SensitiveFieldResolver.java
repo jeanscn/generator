@@ -1,9 +1,11 @@
 package org.mybatis.generator.codegen.mybatis3;
 
+import com.vgosoft.core.constant.enums.view.HtmlElementTagTypeEnum;
 import org.mybatis.generator.api.AbstractIntrospectedTable;
 import org.mybatis.generator.api.IntrospectedColumn;
 import org.mybatis.generator.api.dom.java.FullyQualifiedJavaType;
 import org.mybatis.generator.config.ColumnOverride;
+import org.mybatis.generator.config.HtmlElementDescriptor;
 import org.mybatis.generator.config.SensitiveCheckConfiguration;
 
 import javax.lang.model.SourceVersion;
@@ -63,9 +65,28 @@ public final class SensitiveFieldResolver {
                         .filter(other -> column.getJavaProperty().equals(other.getJavaProperty())).count() != 1) {
                     throw failure(table, name, "最终 Java 属性缺失、非法或重名");
                 }
+                result.put(column, effective(table, column, configuration));
             }
         }
         return result;
+    }
+
+    /**
+     * 未显式声明 contentType 时，按前端表单组件推断：任一页面组件为 editor（含 LONGVARCHAR 未配置组件时的默认 editor）
+     * 即存储 HTML，按 RICH_TEXT 检测；无页面配置时保持 PLAIN_TEXT。
+     */
+    private static SensitiveCheckConfiguration effective(AbstractIntrospectedTable table, IntrospectedColumn column,
+            SensitiveCheckConfiguration configuration) {
+        if (configuration.isContentTypeSpecified()) {
+            return configuration;
+        }
+        boolean richText = table.getTableConfiguration().getHtmlMapGeneratorConfigurations().stream().anyMatch(page -> {
+            HtmlElementDescriptor descriptor = page.getHtmlElementDescriptor(column.getActualColumnName());
+            return descriptor == null
+                    ? column.isLongVarchar()
+                    : HtmlElementTagTypeEnum.EDITOR.codeName().equals(descriptor.getTagType());
+        });
+        return richText ? configuration.withContentType("RICH_TEXT") : configuration;
     }
 
     private static IllegalArgumentException failure(AbstractIntrospectedTable table, String column, String message) {

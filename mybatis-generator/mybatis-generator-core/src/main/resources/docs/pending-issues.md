@@ -309,7 +309,7 @@
 - 与当前任务的关系：非主线，本轮只登记，未修改测试或基线。
 - 建议后续处理：按 ISSUE-0011 既有流程核对实体层输出逐文件差异（重点核对 2026-11-15 之后合入的特性是否进入敏感夹具输出），经负责人批准后重录 `offlineOutputBaseline` 摘要，并与 ISSUE-0013 的重录一并安排。
 - 责任与关联：`mybatis-generator-core` 测试维护方，负责人待指定；关联 ISSUE-0013（服务实现层基线重录授权）。
-- 更新与关闭记录：2026-12-01 首次登记，中 / 已复现 / 待处理；未修改。2026-12-02 补充（多值字段查询 E01 复核 R2）：E01 改变了几乎全部表的 Example/Controller/Mapper 输出（token 族成员、`parseFilter` 接线、`BoundCondition` 迁至 `com.vgosoft.core.util`），该输出变化同样计入 `SensitiveGenerationTest`/`SelectForUpdateGenerationTest` 的 `offlineOutputBaseline` 漂移；与 ISSUE-0013 一并重录时须作为预期变更逐项评审，不得以“HEAD 同现失败”视为无影响。见 [E01 任务书](task/multi-value-column-query-generation-task.md)。
+- 更新与关闭记录：2026-12-01 首次登记，中 / 已复现 / 待处理；未修改。2026-12-02 补充（多值字段查询 E01 复核 R2）：E01 改变了几乎全部表的 Example/Controller/Mapper 输出（token 族成员、`parseFilter` 接线、`BoundCondition` 迁至 `com.vgosoft.core.util`），该输出变化同样计入 `SensitiveGenerationTest`/`SelectForUpdateGenerationTest` 的 `offlineOutputBaseline` 漂移；与 ISSUE-0013 一并重录时须作为预期变更逐项评审，不得以“HEAD 同现失败”视为无影响。见 [E01 任务书](task/multi-value-column-query-generation-task.md)。 2026-12-05 补充（敏感词 contentType 按组件推断修复）：暂时还原本次 3 个 main 源文件为 HEAD 后复跑仍同样失败（场景 0，层 0），确认与本次改动无关；本次改动不影响该基线场景（夹具无页面配置，推断结果仍为 PLAIN_TEXT）。
 
 ### generator-core-ISSUE-0026 `ImportScopeAuditTest` 审计 `IGenSensitiveWord.java` 存在未引用 import `VgoFesodSheet`（既有）
 

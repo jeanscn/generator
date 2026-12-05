@@ -33,6 +33,8 @@ import org.mybatis.generator.internal.rules.HierarchicalModelRules;
 import org.mybatis.generator.config.EnableCacheConfiguration;
 import org.mybatis.generator.config.SelectByTableGeneratorConfiguration;
 import org.mybatis.generator.config.ColumnOverride;
+import org.mybatis.generator.config.HtmlElementDescriptor;
+import org.mybatis.generator.config.HtmlGeneratorConfiguration;
 import org.mybatis.generator.config.OverridePropertyValueGeneratorConfiguration;
 
 import javax.tools.DiagnosticCollector;
@@ -451,6 +453,34 @@ class SensitiveGenerationTest {
         assertThat(format(model(table))).contains("@SensitiveCheck", "String bodyText");
         content.setFullyQualifiedJavaType(new FullyQualifiedJavaType("byte[]"));
         assertThatThrownBy(() -> SensitiveGenerationValidator.validate(table)).hasMessageContaining("String");
+    }
+
+    @Test
+    void infersRichTextFromEditorComponentUnlessContentTypeDeclared() throws Exception {
+        IntrospectedTableMyBatis3Impl table = fixture(CHECK);
+        IntrospectedColumn content = table.getBaseColumns().remove(0);
+        content.setJdbcType(Types.LONGVARCHAR);
+        content.setJdbcTypeName("LONGVARCHAR");
+        table.addColumn(content);
+        assertThat(SensitiveFieldResolver.resolve(table).get(content).getContentType()).isEqualTo("PLAIN_TEXT");
+
+        HtmlGeneratorConfiguration page = new HtmlGeneratorConfiguration(table.getContext(), table.getTableConfiguration());
+        table.getTableConfiguration().addHtmlMapGeneratorConfigurations(page);
+        assertThat(SensitiveFieldResolver.resolve(table).get(content).getContentType()).isEqualTo("RICH_TEXT");
+        assertThat(format(model(table))).contains("contentType = SensitiveContentType.RICH_TEXT");
+        assertThat(Vue3OtherFilesPlugin.frontendFields(table).get(0)).containsEntry("contentType", "RICH_TEXT");
+
+        HtmlElementDescriptor input = new HtmlElementDescriptor();
+        input.setName("content_");
+        input.setTagType("input");
+        page.addElementDescriptors(input);
+        assertThat(SensitiveFieldResolver.resolve(table).get(content).getContentType()).isEqualTo("PLAIN_TEXT");
+        input.setTagType("editor");
+        assertThat(SensitiveFieldResolver.resolve(table).get(content).getContentType()).isEqualTo("RICH_TEXT");
+
+        table.getTableConfiguration().getSensitiveCheckConfigurations().set(0,
+                new SensitiveCheckConfiguration("content_", null, null, "PLAIN_TEXT"));
+        assertThat(SensitiveFieldResolver.resolve(table).get(content).getContentType()).isEqualTo("PLAIN_TEXT");
     }
 
     @Test

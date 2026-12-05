@@ -16,6 +16,7 @@ public final class SensitiveCheckConfiguration {
     private final boolean enable;
     private final String strategy;
     private final String contentType;
+    private final boolean contentTypeSpecified;
 
     public SensitiveCheckConfiguration(String columns, String enable, String strategy, String contentType) {
         if (columns == null || columns.isBlank()) {
@@ -31,6 +32,7 @@ public final class SensitiveCheckConfiguration {
         }
         this.enable = enable == null || "true".equals(enable);
         this.strategy = strategy == null ? "INHERIT" : strategy;
+        this.contentTypeSpecified = contentType != null;
         this.contentType = contentType == null ? "PLAIN_TEXT" : contentType;
         if (!STRATEGIES.contains(this.strategy)) {
             throw new IllegalArgumentException("sensitiveCheck.strategy 不支持：" + this.strategy);
@@ -54,5 +56,19 @@ public final class SensitiveCheckConfiguration {
 
     public String getContentType() {
         return contentType;
+    }
+
+    /**
+     * 是否在 XML 中显式声明了 contentType；未声明时允许按前端组件推断。
+     */
+    public boolean isContentTypeSpecified() {
+        return contentTypeSpecified;
+    }
+
+    /**
+     * 以指定内容类型派生单列有效配置，其余属性不变。
+     */
+    public SensitiveCheckConfiguration withContentType(String contentType) {
+        return new SensitiveCheckConfiguration(String.join(",", columns), String.valueOf(enable), strategy, contentType);
     }
 }
