@@ -29,7 +29,7 @@ public class InputThymeleafHtmlElementGenerator extends AbstractThymeleafLayuiEl
         String otherProperty = this.htmlElementDescriptor != null ? this.htmlElementDescriptor.getOtherFieldName() : this.introspectedColumn.getJavaProperty();
         if (readonly) {
             input = generateHtmlInput(otherProperty, false, isTextArea, true, true);
-            input.addAttribute(new Attribute(isTextArea ? "th:utext" : "th:value", this.getFieldValueFormatPattern(ThymeleafValueScopeEnum.READONLY)));
+            input.addAttribute(new Attribute(isTextArea ? "th:text" : "th:value", this.getFieldValueFormatPattern(ThymeleafValueScopeEnum.READONLY)));
             input.addAttribute(new Attribute("readonly", "readonly"));
             addIconToParent(addDivWithClassToParent(editDiv, "layui-input-suffix"), "layui-icon","layui-icon-eye");
             if (this.htmlElementDescriptor != null && !this.htmlElementDescriptor.getColumn().getJavaProperty().equals(this.htmlElementDescriptor.getOtherFieldName())) {
@@ -42,7 +42,7 @@ public class InputThymeleafHtmlElementGenerator extends AbstractThymeleafLayuiEl
         } else {
             input = generateHtmlInput(javaProperty, false, isTextArea, true, true);
             this.addElementVerify(introspectedColumn.getActualColumnName(), input, this.htmlElementDescriptor);
-            input.addAttribute(new Attribute(isTextArea ? "th:utext" : "th:value", this.getFieldValueFormatPattern(ThymeleafValueScopeEnum.EDIT)));
+            input.addAttribute(new Attribute(isTextArea ? "th:text" : "th:value", this.getFieldValueFormatPattern(ThymeleafValueScopeEnum.EDIT)));
             input.addAttribute(new Attribute("autocomplete", "off"));
             input.addAttribute(new Attribute("lay-filter", introspectedColumn.getJavaProperty()));
             addOrReplaceElementAttribute(input, "placeholder", "请输入" + introspectedColumn.getRemarks(true));

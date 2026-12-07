@@ -406,20 +406,20 @@ public class LayuiPrintDocumentGenerated extends AbstractThymeleafHtmlDocumentGe
         tr1.addElement(td1);
         HtmlElement commentDiv = new HtmlElement("div");
         addCssClassToElement(commentDiv, "traceInfo-comment");
-        commentDiv.addAttribute(new Attribute("th:utext", "${item.busComment}"));
+        commentDiv.addAttribute(new Attribute("th:text", "${item.busComment}"));
         td1.addElement(commentDiv);
         HtmlElement signatureDiv = addDivWithClassToParent(td1, "traceInfo-signature");
         HtmlElement span1 = new HtmlElement("span");
         addCssClassToElement(span1, "traceInfo-username");
-        span1.addAttribute(new Attribute("th:utext", "${item.userName}"));
+        span1.addAttribute(new Attribute("th:text", "${item.userName}"));
         signatureDiv.addElement(span1);
         HtmlElement span2 = new HtmlElement("span");
         addCssClassToElement(span2, "traceInfo-username");
-        span2.addAttribute(new Attribute("th:utext", "${item.deptName}"));
+        span2.addAttribute(new Attribute("th:text", "${item.deptName}"));
         signatureDiv.addElement(span2);
         HtmlElement span3 = new HtmlElement("span");
         addCssClassToElement(span3, "traceInfo-time");
-        span3.addAttribute(new Attribute("th:utext", "${#temporals.format(item.signDateTime, 'yyyy-MM-dd HH:mm:ss')}"));
+        span3.addAttribute(new Attribute("th:text", "${#temporals.format(item.signDateTime, 'yyyy-MM-dd HH:mm:ss')}"));
         signatureDiv.addElement(span3);
     }
 
@@ -438,7 +438,7 @@ public class LayuiPrintDocumentGenerated extends AbstractThymeleafHtmlDocumentGe
         HtmlElement td1 = new HtmlElement("td");
         tr1.addElement(td1);
         HtmlElement span1 = new HtmlElement("span");
-        span1.addAttribute(new Attribute("th:utext", "${item.comment}"));
+        span1.addAttribute(new Attribute("th:text", "${item.comment}"));
         addCssClassToElement(span1, "traceInfo-comment");
         td1.addElement(span1);
         HtmlElement span2 = new HtmlElement("span");
