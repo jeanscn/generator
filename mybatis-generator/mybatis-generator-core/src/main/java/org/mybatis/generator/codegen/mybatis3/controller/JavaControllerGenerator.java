@@ -402,12 +402,15 @@ public class JavaControllerGenerator extends AbstractJavaGenerator {
 
             //排序语句
             if (isContainOrderByClause) {
+                String orderByAlias = introspectedTable.getTableConfiguration().getAlias();
+                String orderByAllowedColumns = introspectedTable.getNonBlobColumns().stream()
+                        .map(column -> "\"" + escapeStringForJava(column.getActualColumnName()) + "\"")
+                        .collect(Collectors.joining(", "));
                 buildExample.addBodyLine("List<String> orderBy = new ArrayList<>();");
-                buildExample.addBodyLine("String orderByClause = {0}.getOrderByClause();", type.getShortNameFirstLowCase());
+                buildExample.addBodyLine("String orderByClause = ParameterUtil.parseOrderByClause({0}.getOrderByClause(), \"{1}\", Set.of({2}));",
+                        type.getShortNameFirstLowCase(), escapeStringForJava(orderByAlias == null ? "" : orderByAlias), orderByAllowedColumns);
                 buildExample.addBodyLine("if (VStringUtil.stringHasValue(orderByClause)) {");
                 buildExample.addBodyLine("orderBy.add(orderByClause);");
-                buildExample.addBodyLine("} else {");
-                buildExample.addBodyLine("orderByClause = \"\";");
                 buildExample.addBodyLine("}");
                 if (introspectedTable.getColumn(DefaultColumnNameEnum.SORT.columnName()).isPresent()) {
                     buildExample.addBodyLine("if (!orderByClause.toLowerCase().contains(DefaultColumnNameEnum.SORT.columnName())) {");
@@ -426,6 +429,8 @@ public class JavaControllerGenerator extends AbstractJavaGenerator {
                 buildExample.addBodyLine("if (!orderBy.isEmpty()) {");
                 buildExample.addBodyLine("example.setOrderByClause(String.join(SymbolConstants.COMMA, orderBy));");
                 buildExample.addBodyLine("}");
+                conTopClazz.addImportedType("com.vgosoft.web.utils.ParameterUtil");
+                conTopClazz.addImportedType("java.util.Set");
                 conTopClazz.addImportedType(V_STRING_UTIL);
                 conTopClazz.addImportedType("com.vgosoft.core.constant.SymbolConstants");
                 conTopClazz.addImportedType("com.vgosoft.core.constant.enums.db.DefaultColumnNameEnum");
