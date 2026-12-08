@@ -3,7 +3,7 @@
 > 所属项目：`generator/mybatis-generator`
 > 模块/范围：`mybatis-generator-core`
 > 规范：[非主线问题登记与后续处理规范](D:\java\idea_projs0\trunk\vgosoft-basic\vgosoft-doc-spec\src\main\resources\docs\deferred-issue-management-standard.md)
-> 更新时间：2026-12-02
+> 更新时间：2026-12-08
 
 ## 1. 问题总览
 
@@ -32,6 +32,7 @@
 | generator-core-ISSUE-0024 | 中 | 生成逻辑 | 定向生成时 ViewVo 组合查询 remark 跨表串值 | 已复现 | 待处理 | — | 2026-12-02 | [tmri-serv 审批单项目选择锁定任务书](D:\java\idea_projs10\tmri_v4\tmri-serv\src\main\resources\docs\task\approval-project-select-lock-task.md) |
 | generator-core-ISSUE-0025 | 中 | 测试与基线 | `SensitiveGenerationTest.offlineOutputBaseline` 场景0实体层摘要与基线漂移（既有） | 已复现 | 待处理 | — | 2026-12-01 | 关联 ISSUE-0013（同类基线待授权重录） |
 | generator-core-ISSUE-0026 | 低 | 测试与基线 | `ImportScopeAuditTest` 审计 `IGenSensitiveWord.java` 存在未引用 import `VgoFesodSheet`（既有） | 已复现（HEAD 同现） | 待处理 | — | 2026-12-02 | E01 多值字段查询任务全量回归旁路发现；与 ISSUE-0013 同类输出演进漂移 |
+| generator-core-ISSUE-0027 | 低 | 生成逻辑 | `htmlButton` 的 `localeKey` 属性生成至前端视图配置但 tmri-ui4 无消费方 | 源码已定位 | 待处理 | — | 2026-12-08 | [帮助手册三层结构任务书](D:\java\idea_projs0\trunk\vgosoft-basic\vgosoft-bizcore\src\main\resources\docs\task\manual-structure-task.md) M06 旁路发现 |
 
 ## 2. 问题详情
 
@@ -321,3 +322,14 @@
 - 建议后续处理：核对敏感夹具 IGenSensitiveWord 输出中 `VgoFesodSheet` 引用是否真实缺失（Fesod 迁移遗留孤儿 import 或审计判定口径），与 ISSUE-0013 授权重录/孤儿 import 修复一并安排。
 - 责任与关联：`mybatis-generator-core` Service 生成与 import 审计维护方，负责人待指定；关联 ISSUE-0013。
 - 更新与关闭记录：2026-12-02 首次登记，低 / 已复现 / 待处理；未修改。
+
+### generator-core-ISSUE-0027 `htmlButton` 的 `localeKey` 属性生成至前端视图配置但 tmri-ui4 无消费方
+
+- 发现来源：2026-12-08 帮助手册三层结构任务书 M06 前端联调，为章节管理页 `view-row-add-child` 行按钮配置 `localeKey="vgoTable.addChild"` 后核实消费链路时发现。
+- 位置与证据：`generatorConfig.xml` 的 `htmlButton localeKey` 属性经 `@HtmlButton` 注解生成至 `*ViewVo`（如 `VbizManualChapterViewVo`），但 tmri-ui4 全仓（`src/`、`packages/framework/src/`）检索 `localeKey` 无任何消费方；`IButtonProps`（`packages/framework/src/types/core.ts`）无该字段，行按钮显示实际取 `label`/`title`。同时 `vgoTable.addChild` 语言键在 `packages/framework/src/locales/{zh-cn,en}.ts` 中不存在。
+- 问题现象与触发条件：配置了 `localeKey` 的生成按钮在前端只显示 `label` 文本，`localeKey` 为死契约字段；若按字面理解为"语言键"会误以为可配 i18n 键值。
+- 影响与分级依据：低。不影响运行行为（按钮正常渲染 label），但契约字段无消费方造成误导性配置，且暴露生成器产物契约与前端消费的脱节。
+- 与当前任务的关系：非主线；章节行按钮依赖 `label="新增子级"` 正常显示，本任务不受影响。
+- 建议后续处理：二选一——①前端在按钮渲染处接入 `localeKey`（`i18n.t(localeKey)` 优先、回退 `label`），使语言键契约生效；②若无 i18n 诉求则从 `@HtmlButton`/DTD 移除该属性。处理前先排查是否有其他渠道消费（如视图配置序列化后被非 Vue 端使用）。
+- 责任与关联：`mybatis-generator-core` Vue3 视图配置生成维护方与 tmri-ui4 按钮渲染维护方，负责人待指定；关联 doc-spec-ISSUE-0003（生成产物契约与消费方成文清单同类问题）。
+- 更新与关闭记录：2026-12-08 首次登记，低 / 源码已定位 / 待处理；未修改。
