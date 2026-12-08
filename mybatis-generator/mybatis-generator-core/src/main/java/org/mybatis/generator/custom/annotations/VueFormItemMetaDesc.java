@@ -146,6 +146,7 @@ public class VueFormItemMetaDesc extends AbstractAnnotation {
     private String designRestBasePath = "";
 
     private String uploadUrl = "";
+    private String extraData = "";
     private String height = "";
     private String minHeight = "";
     private String maxHeight = "";
@@ -333,6 +334,9 @@ public class VueFormItemMetaDesc extends AbstractAnnotation {
         }
         if (VStringUtil.isNotBlank(this.uploadUrl)) {
             items.add(VStringUtil.format("uploadUrl = \"{0}\"", this.uploadUrl));
+        }
+        if (VStringUtil.isNotBlank(this.extraData)) {
+            items.add(VStringUtil.format("extraData = \"{0}\"", this.extraData));
         }
         if (VStringUtil.isNotBlank(this.height)) {
             items.add(VStringUtil.format("height = \"{0}\"", this.height));

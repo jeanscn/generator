@@ -290,6 +290,9 @@ public class VueHtmMetaAnnotationPlugin extends PluginAdapter {
                 if (VStringUtil.stringHasValue(elementDescriptor.getUploadUrl())) {
                     vueFormItemMetaDesc.setUploadUrl(elementDescriptor.getUploadUrl());
                 }
+                if (VStringUtil.stringHasValue(elementDescriptor.getExtraData())) {
+                    vueFormItemMetaDesc.setExtraData(elementDescriptor.getExtraData());
+                }
                 if (VStringUtil.stringHasValue(elementDescriptor.getHeight())) {
                     vueFormItemMetaDesc.setHeight(elementDescriptor.getHeight());
                 }

@@ -1080,6 +1080,9 @@
             10、cdn vditor静态资源CDN/本地路径（vditor原生选项），默认/vditor
             11、placeholder 输入占位提示（vditor原生选项），默认为“请输入内容”
             12、tips 表单项提示信息
+            13、extraData 上传附加参数模板（对应vditor upload.extraData），形如 "recordId=#id#,key=value"，
+               其中 #字段名# 占位符按当前表单数据解析（如 #id# 取表单记录的id字段），解析后由前端注入上传请求；
+               用于附件record_id绑定等场景，未配置的占位符原样保留
             说明：
             1、hideExpression/disabledExpression表达式中，可以通过$.属性名的方式引用当前表单数据的属性；
                也可以使用viewStatus属性引用页面编辑状态：viewStatus == 0表示查看状态，viewStatus == 1表示编辑状态；
@@ -1093,6 +1096,7 @@
                 disabledExpression CDATA #IMPLIED
                 readonly (false|true) #IMPLIED
                 uploadUrl CDATA #IMPLIED
+                extraData CDATA #IMPLIED
                 height CDATA #IMPLIED
                 minHeight CDATA #IMPLIED
                 maxHeight CDATA #IMPLIED

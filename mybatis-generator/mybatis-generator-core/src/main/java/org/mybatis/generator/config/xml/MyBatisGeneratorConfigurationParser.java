@@ -2225,6 +2225,10 @@ public class MyBatisGeneratorConfigurationParser {
         if (stringHasValue(uploadUrl)) {
             htmlElementDescriptor.setUploadUrl(uploadUrl);
         }
+        String extraData = attributes.getProperty("extraData");
+        if (stringHasValue(extraData)) {
+            htmlElementDescriptor.setExtraData(extraData);
+        }
         String height = attributes.getProperty("height");
         if (stringHasValue(height)) {
             htmlElementDescriptor.setHeight(height);

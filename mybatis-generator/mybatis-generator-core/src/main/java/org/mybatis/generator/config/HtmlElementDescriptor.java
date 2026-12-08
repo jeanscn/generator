@@ -100,6 +100,8 @@ public class HtmlElementDescriptor  extends AbstractHtmlElementDescriptor{
 
     private String uploadUrl;
 
+    private String extraData;
+
     private String height;
 
     private String minHeight;
