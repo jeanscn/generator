@@ -276,7 +276,7 @@ public abstract class AbstractThymeleafHtmlDocumentGenerator extends AbstractThy
     protected void drawRtfContentDiv(String entityKey, IntrospectedColumn introspectedColumn, HtmlElement inputInline) {
         HtmlElement htmlElement = addDivWithClassToParent(inputInline, "rtf-content");
         htmlElement.addAttribute(new Attribute("for", introspectedColumn.getJavaProperty()));
-        htmlElement.addAttribute(new Attribute("th:utext", "${T(com.vgosoft.web.utils.HtmlSanitizer).clean("
+        htmlElement.addAttribute(new Attribute("th:utext", "${#htmlSanitizer.clean("
                 + entityKey + "?." + introspectedColumn.getJavaProperty() + ")}?:_"));
         if (this.isReadonly(introspectedColumn)) {
             addCssClassToElement(htmlElement, "readonly");
