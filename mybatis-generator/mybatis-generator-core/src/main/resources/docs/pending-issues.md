@@ -32,7 +32,7 @@
 | generator-core-ISSUE-0024 | 中 | 生成逻辑 | 定向生成时 ViewVo 组合查询 remark 跨表串值 | 已复现 | 待处理 | — | 2026-12-02 | [tmri-serv 审批单项目选择锁定任务书](D:\java\idea_projs10\tmri_v4\tmri-serv\src\main\resources\docs\task\approval-project-select-lock-task.md) |
 | generator-core-ISSUE-0025 | 中 | 测试与基线 | `SensitiveGenerationTest.offlineOutputBaseline` 场景0实体层摘要与基线漂移（既有） | 已复现 | 待处理 | — | 2026-12-01 | 关联 ISSUE-0013（同类基线待授权重录） |
 | generator-core-ISSUE-0026 | 低 | 测试与基线 | `ImportScopeAuditTest` 审计 `IGenSensitiveWord.java` 存在未引用 import `VgoFesodSheet`（既有） | 已复现（HEAD 同现） | 待处理 | — | 2026-12-02 | E01 多值字段查询任务全量回归旁路发现；与 ISSUE-0013 同类输出演进漂移 |
-| generator-core-ISSUE-0027 | 低 | 生成逻辑 | `htmlButton` 的 `localeKey` 属性生成至前端视图配置但 tmri-ui4 无消费方 | 源码已定位 | 待处理 | — | 2026-12-08 | [帮助手册三层结构任务书](D:\java\idea_projs0\trunk\vgosoft-basic\vgosoft-bizcore\src\main\resources\docs\task\manual-structure-task.md) M06 旁路发现 |
+| generator-core-ISSUE-0027 | 低 | 生成逻辑 | `htmlButton` 的 `localeKey` 属性生成至前端视图配置但 tmri-ui4 无消费方 | 已修复并回归 | 已解决 | 待复核 | 2026-12-08 | [帮助手册三层结构任务书](D:\java\idea_projs0\trunk\vgosoft-basic\vgosoft-bizcore\src\main\resources\docs\task\manual-structure-task.md) M06 旁路发现 |
 | generator-core-ISSUE-0028 | 中 | 生成逻辑 | 开启版本检查时生成的 Service 包含非法右花括号 | 已复现 | 待处理 | — | 2026-12-24 | [文件发布人任务书](D:\java\idea_projs7\project-vgosoft\vgosoft-application\src\main\resources\docs\task\file-publish-user-task.md) G02 旁路发现 |
 
 ## 2. 问题详情
@@ -344,4 +344,4 @@
 - 与当前任务的关系：非主线；章节行按钮依赖 `label="新增子级"` 正常显示，本任务不受影响。
 - 建议后续处理：二选一——①前端在按钮渲染处接入 `localeKey`（`i18n.t(localeKey)` 优先、回退 `label`），使语言键契约生效；②若无 i18n 诉求则从 `@HtmlButton`/DTD 移除该属性。处理前先排查是否有其他渠道消费（如视图配置序列化后被非 Vue 端使用）。
 - 责任与关联：`mybatis-generator-core` Vue3 视图配置生成维护方与 tmri-ui4 按钮渲染维护方，负责人待指定；关联 doc-spec-ISSUE-0003（生成产物契约与消费方成文清单同类问题）。
-- 更新与关闭记录：2026-12-08 首次登记，低 / 源码已定位 / 待处理；未修改。
+- 更新与关闭记录：2026-12-08 首次登记，低 / 源码已定位 / 待处理。2026-12-24 按负责人指定的方案一处理：`tmri-ui4` Framework 的 `VgoButton`、表格工作流新建按钮和表格选择按钮按当前宿主语言翻译 `localeKey`，语言链无键时回退 `label`；无键时保持原文案及提示行为。补充 `IButtonProps.localeKey`、`vgoTable.addChild` 中英文资源与组件文档；`ViewDtTableAnnotationMappings` 亦将该注解转换为列表及内嵌表格按钮对象，其他 HTML 消费端未改。前端类型检查及按钮定向回归通过；未执行浏览器、真实接口或重新生成验收，独立复核待安排。

@@ -1668,7 +1668,7 @@ generateHtml、普通 descriptor、innerList 下可声明按钮；Vue 列表按�
 | `showCondition` | 显示条件 | 字符串 `true` | vue3和html | 不同于 hideExpression 的隐藏语义。 |
 | `disabledCondition` | 禁用条件 | 字符串 `false` | vue3和html | 不是服务端授权。 |
 | `configurable` | 是否可配置 | `false` | vue3和html | 由消费动作元数据的宿主解释。 |
-| `localeKey` | 国际化键 | 未设置 | vue3和html | 语言资源须存在。 |
+| `localeKey` | 国际化键 | 未设置 | vue3和html | Vue Framework 按宿主当前语言翻译，语言链中无此键时回退 `label`；其他 HTML 消费端行为以其实现为准。业务键须由宿主提供。 |
 | `componentType` | 动作组件类型 | `button` | vue3和html | icon/text/popSelect/button。 |
 | `uiFrameType` | DTD 预留框架选择 | Parser 未读取 | vue3和html | **当前未生效**，不切换按钮生成分支。 |
 
