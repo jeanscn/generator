@@ -281,8 +281,6 @@ public class ServiceMethods {
         parentElement.addImportedType(multipartFile);
         parentElement.addImportedType(ioException);
         parentElement.addImportedType(parseResultType);
-        parentElement.addImportedType(
-                new FullyQualifiedJavaType("com.vgosoft.plugins.excel.service.VgoFesodSheet"));
         return method;
     }
 
