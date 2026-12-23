@@ -482,6 +482,20 @@ Context 的有效运行时必须由工厂解析为标准 `IntrospectedTableMyBat
 | `ignoreColumnsByRegex` | 正则忽略列 | 支持 `except` 白名单。 |
 | `generatedKey` | 生成列策略 | 适合序列/identity。 |
 
+### 显式置空的选择性更新（1.8.0）
+
+```xml
+<columnOverride column="publish_user_id" explicitNull="true"/>
+```
+
+`explicitNull` 默认关闭，只接受 `true` 或 `false`；按精确物理列名声明，必须对应唯一、可空、非主键的普通可写列。生成列、自增列、版本列及受控审计列不支持；支持 MyBatis3 `XMLMAPPER` 和可变基础实体。分层模型仅支持位于基础实体中的列，父类字段或单独 BLOB 子类字段不能使用。启用批量更新时要求单个 `id_` 主键、Java 属性名为 `id`。
+
+对声明字段（按最终 Java 属性名确定方法名）生成 `markPublishUserIdNull()`、`isExplicitNullPublishUserId()` 和 `clearPublishUserIdNull()`。标记方法将属性置为 null 并设置服务端标志；查询方法和标志使用 `@JsonIgnore`，标志为 transient 且不生成 setter。若同一实体实例重用、改为写入非空值，须先调用 `clearPublishUserIdNull()` 再赋值；未标记时 null 仍表示选择性更新不修改该列。该标志不由 VO 或页面生成，也不代替服务端业务校验。
+
+标记仅影响生成的 `updateByPrimaryKeySelective`、`updateBatchByPrimaryKey` 和 `insertOrUpdate` 更新分支：写入 SQL NULL 而非跳过该列；upsert 的插入分支仍按原有选择性插入及数据库默认值处理。启用该能力的表，其批量更新普通列使用 `CASE ... ELSE 原列 END` 保留混合批次中未指定字段的旧值；未启用的表保持原有输出。其他更新入口、直接 SQL 和调用方自行生成的 SQL 不自动支持该标记。
+
+SQL 逐方言沿既有 upsert 分组生成；不支持的方言沿用原有显式失败行为。对于启用表，插件不得否决或修改受保护的三种更新语句，否则生成失败；其他不影响这些语句和 Mapper 命名空间的文档级插件改动不受限制。生成器离线回归不等于业务重新生成、目标数据库执行或宿主验收。
+
 ### 4.1 文本列的逻辑 JSON 契约（Jackson 3）
 
 物理 TEXT/VARCHAR 列如承载现有 JSON 展示契约，使用已有 `columnOverride/property` 扩展配置：

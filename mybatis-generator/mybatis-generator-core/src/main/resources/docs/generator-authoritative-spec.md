@@ -19,6 +19,10 @@ CachePo 开启即生成常规缓存方法和无缓存预取方法，接口及实
 
 受管 CAS 写契约生成能力已随敏感词精简重构（`sensitive-simplification-task.md` G02）整体删除：`enableCasWriteContract` 表属性、`updateByPrimaryKey(Selective)Cas` 方法与 `META-INF\vgosoft\write-contracts\<moduleKeyword>.xml` 契约文件不再生成。乐观锁改由基础包 MyBatis-Plus `@Version` + `OptimisticLockerInnerInterceptor` 承担。
 
+## 选择性更新显式置空（1.8.0）
+
+`columnOverride.explicitNull` 可为指定可空列生成服务端置空标记，使主键选择性更新、批量更新及 upsert 更新分支区分“未提供”与“写入 SQL NULL”。默认关闭；启用表的批量普通列未指定行保留原值，不改变未启用表的生成结果。标记不用于 upsert 插入分支，Example 更新及直接 SQL 不在该能力范围。配置、模型及插件限制见[配置指南](generator-config-guide.md#显式置空的选择性更新180)；离线回归不代表业务重生成或数据库验收。
+
 ## 显式 Service 入口停用（1.8.0，源码契约）
 
 `generateService/disabledMethod` 按无空格的完整擦除参数签名关闭公开入口；省略时不改变原有输出。服务与测试共用一个有效策略，复用 `ServiceMethods` 方法描述及真实父类泛型绑定，覆盖没有本地生成体的继承 CRUD。生成公开、非 final 的覆盖方法，立即抛出基础 `VgoServiceEntryDisabledException(signature, reason)`；拒绝方法不保留事务、缓存、敏感写及事件等方法注解。
@@ -65,7 +69,7 @@ MySQL、MariaDB、TiDB、PolarDB、TDSQL 的 JDBC 兜底也必须调用 core-db 
 | 值转换 | `overridePropertyValue` / `columnRenderFun` | “存值-显文案”与展示态渲染可配置 |
 | 敏感检测元数据 | table `sensitiveCheck`、实体字段注解、具体 Service 写方法/事务标记、TS 字段映射 | 当前 1.8.0 源码已实现并通过无数据库回归；只有 opt-in 表改变输出，检测运行时与业务受控再生成须独立接入/验收 |
 
-生成的 `insert`、`insertSelective`、`insertOrUpdate`、`updateBatchByPrimaryKey` 与 `updateByPrimaryKey`（含 selective）在捕获异常后包装为 `VgoException`，保留 `ServiceCodeEnum.FAIL.code()`、原异常消息及同一异常 cause。
+生成写方法直接执行 Mapper 的路径在捕获异常后包装为 `VgoException`，保留 `ServiceCodeEnum.FAIL.code()`、原异常消息及同一异常 cause；实际是否直接执行由表配置决定。仅因新增或主键更新事件而需要生成单条写方法时，前置事件后委托原父类实现，保留父类返回的成功、零行和失败结果；新增的 `INSERTED` 只在成功且影响行数大于零时发送，更新的 `UPDATED` 在成功时发送（包括零行）。监听器异常显式传播。缓存、敏感字段或版本检查等能力独立要求生成写方法时沿用其原有路径；关联更新继续委托父类并保留原有失败结果映射，启用事件后父类返回失败时标记事务回滚，避免已执行的关联操作误提交。事务效果取决于生成的事务注解、Spring 代理调用及参与同一事务的数据源；无关联、无版本检查的非选择性主键更新原本没有生成事务注解。
 
 敏感元数据使用基础 `com.vgosoft.core.annotation.sensitive` 注解，不反向依赖敏感业务模块。支持单实体可变 MyBatis3 模型的 String/LONGVARCHAR 字段与重命名。敏感检测启用时，实际生成的写方法统一标记 `@SensitiveWrite`：单条 `(Entity)`、批量 `(List<Entity>)`、upsert 及按例更新 `(Entity, Example)` 均在标记矩阵内，不再要求以 `disabledMethod` 封闭 batch/upsert，也不再要求关闭 `enableUpdateByExample`。敏感表的生成 Controller 不生成单条写失败后的 upsert 兜底；`excelVo` 启用时也不生成旧式逐行 upsert 导入端点，只有显式配置 `excelImport` 才输出预览/直写导入端点。非敏感表保持原创建兜底与旧导入输出；导入业务监听器钩子仍需消费方实现并验收。父类持有字段、分层模型、JSON/双表示、级联多实体写明确失败，不静默漏检。SQL builder、直接 Mapper/JDBC、自调用与宿主 Aspect/事务顺序不属于生成自动保证范围。配置语法、实际方法矩阵和限制见[配置指南第 3.1 节](generator-config-guide.md#31-敏感字段与受检写方法标记180)。
 

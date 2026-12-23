@@ -1,10 +1,12 @@
 package org.mybatis.generator.codegen.mybatis3.service;
 
+import com.vgosoft.core.constant.enums.core.EntityEventEnum;
 import org.mybatis.generator.api.CommentGenerator;
 import org.mybatis.generator.api.dom.java.FullyQualifiedJavaType;
 import org.mybatis.generator.api.dom.java.Method;
 import org.mybatis.generator.api.dom.java.TopLevelClass;
 import org.mybatis.generator.codegen.AbstractGenerator;
+import org.mybatis.generator.codegen.mybatis3.SensitiveFieldResolver;
 import org.mybatis.generator.custom.annotations.CacheAnnotationDesc;
 import org.mybatis.generator.config.JavaServiceImplGeneratorConfiguration;
 import org.mybatis.generator.config.RelationGeneratorConfiguration;
@@ -147,6 +149,37 @@ public abstract class AbstractServiceElementGenerator extends AbstractGenerator 
     protected List<String> mutationCacheNames() {
         return CacheConfigurationResolver.mutationCacheNames(context, tc, entityType.getShortName(),
                 introspectedTable.getRules().isGenerateCachePo());
+    }
+
+    protected boolean canDelegateEventOnlyWrite() {
+        return mutationCacheNames().isEmpty() && !SensitiveFieldResolver.isEnabled(introspectedTable);
+    }
+
+    protected void addEntityEvent(Method method, EntityEventEnum event) {
+        if (serviceImplConfiguration.getEntityEvent().contains(event.name())) {
+            method.addBodyLine("if (publisher != null) {");
+            method.addBodyLine("    publisher.publishEvent(record, EntityEventEnum.{0});", event.name());
+            method.addBodyLine("}");
+        }
+    }
+
+    protected void addSuccessfulEntityEvent(Method method, EntityEventEnum event, boolean requireAffectedRows) {
+        if (serviceImplConfiguration.getEntityEvent().contains(event.name())) {
+            method.addBodyLine(requireAffectedRows
+                    ? "if (result.isSuccess() && result.getAffectedRows() > 0) {"
+                    : "if (result.isSuccess()) {");
+            addEntityEvent(method, event);
+            method.addBodyLine("}");
+        }
+    }
+
+    protected void addEventDelegatingWrite(Method method, String methodName,
+                                           EntityEventEnum before, EntityEventEnum after,
+                                           boolean requireAffectedRows) {
+        addEntityEvent(method, before);
+        method.addBodyLine("ServiceResult<{0}> result = super.{1}(record);", entityType.getShortName(), methodName);
+        addSuccessfulEntityEvent(method, after, requireAffectedRows);
+        method.addBodyLine("return result;");
     }
 
     protected void addMutationCacheEviction(Method method, TopLevelClass parentElement) {

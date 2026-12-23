@@ -6,6 +6,7 @@ import org.mybatis.generator.api.dom.xml.TextElement;
 import org.mybatis.generator.api.dom.xml.XmlElement;
 import org.mybatis.generator.codegen.mybatis3.ListUtilities;
 import org.mybatis.generator.codegen.mybatis3.MyBatis3FormattingUtilities;
+import org.mybatis.generator.codegen.mybatis3.ExplicitNullSupport;
 import org.mybatis.generator.internal.util.Mb3GenUtil;
 
 /**
@@ -45,10 +46,15 @@ public class UpdateBatchByPrimaryKeySelectiveElementGenerator extends AbstractXm
                 ListUtilities.removeImmutableAuditColumns(introspectedTable.getNonPrimaryKeyColumns()))) {
             boolean versionColumn = ListUtilities.isVersionColumn(introspectedColumn);
             boolean modifiedAuditColumn = ListUtilities.isModifiedAuditColumn(introspectedColumn);
+            boolean explicitNull = ExplicitNullSupport.isEnabledFor(introspectedTable, introspectedColumn);
 
             XmlElement fieldSetTrimElement = new XmlElement("trim");
             fieldSetTrimElement.addAttribute(new Attribute("prefix", introspectedColumn.getActualColumnName()+" = case id_"));
-            fieldSetTrimElement.addAttribute(new Attribute("suffix", "end,"));
+            String suffix = "end,";
+            if (ExplicitNullSupport.isEnabled(introspectedTable) && !versionColumn && !modifiedAuditColumn) {
+                suffix = "else " + MyBatis3FormattingUtilities.getEscapedColumnName(introspectedColumn) + " end,";
+            }
+            fieldSetTrimElement.addAttribute(new Attribute("suffix", suffix));
             trimSetElement.addElement(fieldSetTrimElement);
 
             XmlElement foreachListField = new XmlElement("foreach");
@@ -62,7 +68,7 @@ public class UpdateBatchByPrimaryKeySelectiveElementGenerator extends AbstractXm
 
             XmlElement testItemIf = new XmlElement("if");
             String test = "item != null";
-            if (!versionColumn && !modifiedAuditColumn) {
+            if (!versionColumn && !modifiedAuditColumn && !explicitNull) {
                 test += " and item." + introspectedColumn.getJavaProperty() + " != null";
             }
             testItemIf.addAttribute(new Attribute("test", test));
@@ -74,6 +80,33 @@ public class UpdateBatchByPrimaryKeySelectiveElementGenerator extends AbstractXm
                         + introspectedColumn.getActualColumnName() + " + 1"));
             } else if (modifiedAuditColumn) {
                 testItemIf.addElement(new TextElement("when #{item.id} then " + parameterClause));
+            } else if (explicitNull) {
+                testItemIf.addElement(new TextElement("when #{item.id} then"));
+                XmlElement choose = new XmlElement("choose");
+                XmlElement marked = new XmlElement("when");
+                marked.addAttribute(new Attribute("test", "item." + ExplicitNullSupport.markerProperty(introspectedColumn)));
+                marked.addElement(new TextElement("null"));
+                choose.addElement(marked);
+                XmlElement present = new XmlElement("when");
+                present.addAttribute(new Attribute("test", "item." + introspectedColumn.getJavaProperty() + " != null"));
+                if (Mb3GenUtil.requiresPostgreCaseCast(introspectedColumn)) {
+                    XmlElement dialect = new XmlElement("choose");
+                    XmlElement pg = new XmlElement("when");
+                    pg.addAttribute(new Attribute("test", "_databaseId == 'postgresql'"));
+                    pg.addElement(new TextElement("cast(" + parameterClause + " as " + Mb3GenUtil.resolvePostgreCaseCastType(introspectedColumn) + ")"));
+                    XmlElement other = new XmlElement("otherwise");
+                    other.addElement(new TextElement(parameterClause));
+                    dialect.addElement(pg);
+                    dialect.addElement(other);
+                    present.addElement(dialect);
+                } else {
+                    present.addElement(new TextElement(parameterClause));
+                }
+                choose.addElement(present);
+                XmlElement unchanged = new XmlElement("otherwise");
+                unchanged.addElement(new TextElement(MyBatis3FormattingUtilities.getEscapedColumnName(introspectedColumn)));
+                choose.addElement(unchanged);
+                testItemIf.addElement(choose);
             } else if (Mb3GenUtil.requiresPostgreCaseCast(introspectedColumn)) {
                 XmlElement chooseElement = new XmlElement("choose");
                 testItemIf.addElement(chooseElement);
@@ -125,7 +158,10 @@ public class UpdateBatchByPrimaryKeySelectiveElementGenerator extends AbstractXm
             answer.addElement(foreachListId);
         }
 
-        if (context.getPlugins().sqlMapUpdateBatchElementGenerated(answer, introspectedTable)) {
+        String before = ExplicitNullSupport.snapshot(introspectedTable, answer);
+        boolean accepted = context.getPlugins().sqlMapUpdateBatchElementGenerated(answer, introspectedTable);
+        ExplicitNullSupport.requireUnchanged(introspectedTable, before, answer, accepted);
+        if (accepted) {
             parentElement.addElement(answer);
         }
     }

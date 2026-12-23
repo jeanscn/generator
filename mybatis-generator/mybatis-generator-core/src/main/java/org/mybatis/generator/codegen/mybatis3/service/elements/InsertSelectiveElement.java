@@ -28,7 +28,6 @@ public class InsertSelectiveElement extends AbstractServiceElementGenerator {
 
     @Override
     public void addElements(TopLevelClass parentElement) {
-        parentElement.addImportedType(new FullyQualifiedJavaType(SERVICE_CODE_ENUM));
         boolean containsPreInsertEvent = this.serviceImplConfiguration.getEntityEvent().contains(EntityEventEnum.PRE_INSERT.name());
         boolean containsInsertedEvent = this.serviceImplConfiguration.getEntityEvent().contains(EntityEventEnum.INSERTED.name());
 
@@ -44,6 +43,13 @@ public class InsertSelectiveElement extends AbstractServiceElementGenerator {
         List<RelationGeneratorConfiguration> configs1 = introspectedTable.getTableConfiguration().getRelationGeneratorConfigurations().stream()
                 .filter(RelationGeneratorConfiguration::isEnableInsert)
                 .collect(Collectors.toList());
+        if ((containsPreInsertEvent || containsInsertedEvent) && configs1.isEmpty() && canDelegateEventOnlyWrite()) {
+            addEventDelegatingWrite(insertSelectiveMethod, "insertSelective",
+                    EntityEventEnum.PRE_INSERT, EntityEventEnum.INSERTED, true);
+            parentElement.addMethod(insertSelectiveMethod);
+            return;
+        }
+        parentElement.addImportedType(new FullyQualifiedJavaType(SERVICE_CODE_ENUM));
         if (!configs1.isEmpty()) {
             Mb3GenUtil.addTransactionalAnnotation(parentElement,insertSelectiveMethod,"READ_COMMITTED");
             outSubBatchMethodBody(insertSelectiveMethod, "INSERT", "record", parentElement, configs1, false);

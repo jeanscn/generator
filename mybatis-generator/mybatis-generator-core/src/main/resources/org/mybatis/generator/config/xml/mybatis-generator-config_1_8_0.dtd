@@ -328,6 +328,7 @@
             12、columnSubComment 列的子注释，用于生成字段的子标签、html中的元素title等。
             13、multiValue 是否为逗号分隔多值列，只能声明在字符列上；声明后该列的
                filters/querys 注解输出 multiValue=true，查询条件走 token 族匹配分支。
+            14、explicitNull 是否允许服务端显式标记该可空列在选择性更新中写入 SQL NULL，默认关闭。
         -->
         <!--
           敏感检测仅按精确物理列名配置，逗号分隔，不接受 Java 属性名或通配符。
@@ -358,7 +359,8 @@
                 minLength CDATA #IMPLIED
                 columnComment  CDATA #IMPLIED
                 columnSubComment  CDATA #IMPLIED
-                multiValue (true|false) #IMPLIED>
+                multiValue (true|false) #IMPLIED
+                explicitNull CDATA #IMPLIED>
 
         <!--
           The ignoreColumn element is used to identify a column that should be ignored.

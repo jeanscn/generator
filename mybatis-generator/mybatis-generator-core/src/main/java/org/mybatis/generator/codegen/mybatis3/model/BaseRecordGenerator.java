@@ -270,9 +270,11 @@ public class BaseRecordGenerator extends AbstractJavaGenerator {
 
         if (context.getPlugins().modelBaseRecordClassGenerated(topLevelClass, introspectedTable)) {
             SensitiveModelAnnotations.addModelAnnotations(topLevelClass, introspectedTable);
+            ExplicitNullModel.addMarkers(topLevelClass, introspectedTable);
             answer.add(topLevelClass);
         } else {
             SensitiveModelAnnotations.requireModelGenerated(introspectedTable);
+            ExplicitNullModel.requireModelGenerated(introspectedTable);
         }
         return answer;
     }

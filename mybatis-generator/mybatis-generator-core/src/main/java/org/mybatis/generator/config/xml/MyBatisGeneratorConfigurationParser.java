@@ -1000,6 +1000,13 @@ public class MyBatisGeneratorConfigurationParser {
         if (stringHasValue(multiValue)) {
             co.setMultiValue(isTrue(multiValue));
         }
+        String explicitNull = attributes.getProperty("explicitNull");
+        if (explicitNull != null) {
+            if (!"true".equals(explicitNull) && !"false".equals(explicitNull)) {
+                throw new IllegalArgumentException("列 " + column + " 的 explicitNull 只能为 true 或 false");
+            }
+            co.setExplicitNull(Boolean.parseBoolean(explicitNull));
+        }
         String headerAlign = attributes.getProperty("headerAlign");
         if (stringHasValue(headerAlign)) {
             co.setHeaderAlign(headerAlign);

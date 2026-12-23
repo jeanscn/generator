@@ -359,13 +359,21 @@ public class IntrospectedTableMyBatis3Impl extends AbstractIntrospectedTable {
                 && xmlMapperGenerator.getIntrospectedTable().getTableConfiguration().getSqlMapGeneratorConfiguration() != null
                 && xmlMapperGenerator.getIntrospectedTable().getTableConfiguration().getSqlMapGeneratorConfiguration().isGenerate()) {
             Document document = xmlMapperGenerator.getDocument();
+            if (document == null && ExplicitNullSupport.isEnabled(this)) {
+                throw new IllegalStateException("表 " + tableConfiguration.getTableName() + "：显式置空所需的 Mapper XML 未生成");
+            }
             GeneratedXmlFile gxf = new GeneratedXmlFile(document,
                     getMyBatis3XmlMapperFileName(), getMyBatis3XmlMapperPackage(),
                     context.getSqlMapGeneratorConfiguration().getTargetProject(),
                     true, context.getXmlFormatter());
-            if (context.getPlugins().sqlMapGenerated(gxf, this)) {
+            String before = ExplicitNullSupport.snapshotDocument(this, document == null ? null : document.getRootElement());
+            boolean accepted = context.getPlugins().sqlMapGenerated(gxf, this);
+            ExplicitNullSupport.requireDocumentUnchanged(this, before, document == null ? null : document.getRootElement(), accepted);
+            if (accepted) {
                 answer.add(gxf);
             }
+        } else if (ExplicitNullSupport.isEnabled(this)) {
+            throw new IllegalStateException("表 " + tableConfiguration.getTableName() + "：显式置空所需的 Mapper XML 未生成");
         }
 
         return answer;

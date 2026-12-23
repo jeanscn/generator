@@ -433,7 +433,10 @@ public class XMLMapperGenerator extends AbstractXmlGenerator {
                 XmlConstants.MYBATIS3_MAPPER_SYSTEM_ID);
         document.setRootElement(getSqlMapElement());
 
-        if (!context.getPlugins().sqlMapDocumentGenerated(document, introspectedTable)) {
+        String before = org.mybatis.generator.codegen.mybatis3.ExplicitNullSupport.snapshotDocument(introspectedTable, document.getRootElement());
+        boolean accepted = context.getPlugins().sqlMapDocumentGenerated(document, introspectedTable);
+        org.mybatis.generator.codegen.mybatis3.ExplicitNullSupport.requireDocumentUnchanged(introspectedTable, before, document.getRootElement(), accepted);
+        if (!accepted) {
             document = null;
         }
 

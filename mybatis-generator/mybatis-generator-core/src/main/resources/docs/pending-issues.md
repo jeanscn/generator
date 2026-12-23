@@ -3,7 +3,7 @@
 > 所属项目：`generator/mybatis-generator`
 > 模块/范围：`mybatis-generator-core`
 > 规范：[非主线问题登记与后续处理规范](D:\java\idea_projs0\trunk\vgosoft-basic\vgosoft-doc-spec\src\main\resources\docs\deferred-issue-management-standard.md)
-> 更新时间：2026-12-08
+> 更新时间：2026-12-24
 
 ## 1. 问题总览
 
@@ -33,8 +33,20 @@
 | generator-core-ISSUE-0025 | 中 | 测试与基线 | `SensitiveGenerationTest.offlineOutputBaseline` 场景0实体层摘要与基线漂移（既有） | 已复现 | 待处理 | — | 2026-12-01 | 关联 ISSUE-0013（同类基线待授权重录） |
 | generator-core-ISSUE-0026 | 低 | 测试与基线 | `ImportScopeAuditTest` 审计 `IGenSensitiveWord.java` 存在未引用 import `VgoFesodSheet`（既有） | 已复现（HEAD 同现） | 待处理 | — | 2026-12-02 | E01 多值字段查询任务全量回归旁路发现；与 ISSUE-0013 同类输出演进漂移 |
 | generator-core-ISSUE-0027 | 低 | 生成逻辑 | `htmlButton` 的 `localeKey` 属性生成至前端视图配置但 tmri-ui4 无消费方 | 源码已定位 | 待处理 | — | 2026-12-08 | [帮助手册三层结构任务书](D:\java\idea_projs0\trunk\vgosoft-basic\vgosoft-bizcore\src\main\resources\docs\task\manual-structure-task.md) M06 旁路发现 |
+| generator-core-ISSUE-0028 | 中 | 生成逻辑 | 开启版本检查时生成的 Service 包含非法右花括号 | 已复现 | 待处理 | — | 2026-12-24 | [文件发布人任务书](D:\java\idea_projs7\project-vgosoft\vgosoft-application\src\main\resources\docs\task\file-publish-user-task.md) G02 旁路发现 |
 
 ## 2. 问题详情
+
+### generator-core-ISSUE-0028 开启版本检查时生成的 Service 包含非法右花括号
+
+- 发现来源：2026-12-24 文件发布人事件兼容性回归的版本检查配置组合。
+- 位置与证据：`service\elements\UpdateByPrimaryKeyElement.java` 的 `addVersionConflictGuard`、`service\elements\UpdateBatchElement.java` 的版本冲突分支调用 `addBodyLine("'}'")`；`api\dom\java\Method.java` 的单参数重载直接保留字符串。固定消费配置开启 `versionCheck=true` 并生成后，JavaParser 在生成 Service 的三个位置报告 `'}'` 语法错误。
+- 问题现象与触发条件：启用版本检查且生成相应单条或批量更新方法时，输出的 Java 方法体含字符字面量形式的右花括号，无法作为合法代码解析。本次未另行执行完整消费项目编译。
+- 影响与分级依据：中。该 opt-in 组合的生成 Service 无法使用；未启用版本检查的表不受该问题影响，可暂时避免此生成配置。
+- 与当前任务的关系：目标 `ba_file_mgr` 未启用版本检查；该问题在本次修改前已存在，不属于本任务批准修复范围。复合配置运行验证因此受阻，不能记为通过。
+- 建议后续处理：由生成器维护方单独修复并以完整生成 Service 编译和版本冲突事务回归验证单条、批量及事件组合。
+- 责任与关联：生成器维护方待指定；关联文件发布人任务书 G02。
+- 更新与关闭记录：2026-12-24 首次登记，已复现、待处理。
 
 ### generator-core-ISSUE-0001 CAS/逻辑删除回归依赖可变消费配置导致历史基线漂移
 

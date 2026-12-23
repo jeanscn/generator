@@ -55,6 +55,11 @@ public class ColumnOverride extends PropertyHolder {
      */
     private boolean multiValue;
 
+    /**
+     * 是否允许通过服务端标记显式将该列更新为 SQL NULL。
+     */
+    private boolean explicitNull;
+
     public ColumnOverride(String columnName) {
         super();
         this.columnName = columnName;

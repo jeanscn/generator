@@ -6,6 +6,7 @@ import org.mybatis.generator.api.dom.xml.TextElement;
 import org.mybatis.generator.api.dom.xml.XmlElement;
 import org.mybatis.generator.codegen.mybatis3.ListUtilities;
 import org.mybatis.generator.codegen.mybatis3.MyBatis3FormattingUtilities;
+import org.mybatis.generator.codegen.mybatis3.ExplicitNullSupport;
 
 /**
  * @author cen_c
@@ -61,6 +62,10 @@ public class UpdateByPrimaryKeySelectiveElementGenerator extends AbstractXmlElem
             sb.setLength(0);
             sb.append(introspectedColumn.getJavaProperty());
             sb.append(" != null");
+            boolean explicitNull = ExplicitNullSupport.isEnabledFor(introspectedTable, introspectedColumn);
+            if (explicitNull) {
+                sb.append(" or ").append(ExplicitNullSupport.markerProperty(introspectedColumn));
+            }
             XmlElement isNotNullElement = new XmlElement("if");
             isNotNullElement.addAttribute(new Attribute("test", sb.toString()));
             dynamicElement.addElement(isNotNullElement);
@@ -71,13 +76,28 @@ public class UpdateByPrimaryKeySelectiveElementGenerator extends AbstractXmlElem
             sb.append(MyBatis3FormattingUtilities.getParameterClause(introspectedColumn));
             sb.append(',');
 
-            isNotNullElement.addElement(new TextElement(sb.toString()));
+            if (explicitNull) {
+                XmlElement choose = new XmlElement("choose");
+                XmlElement marked = new XmlElement("when");
+                marked.addAttribute(new Attribute("test", ExplicitNullSupport.markerProperty(introspectedColumn)));
+                marked.addElement(new TextElement(MyBatis3FormattingUtilities.getEscapedColumnName(introspectedColumn) + " = null,"));
+                XmlElement otherwise = new XmlElement("otherwise");
+                otherwise.addElement(new TextElement(sb.toString()));
+                choose.addElement(marked);
+                choose.addElement(otherwise);
+                isNotNullElement.addElement(choose);
+            } else {
+                isNotNullElement.addElement(new TextElement(sb.toString()));
+            }
         }
 
         buildPrimaryKeyWhereClause().forEach(answer::addElement);
         addVersionCheckWhereClause(answer);
 
-        if (context.getPlugins().sqlMapUpdateByPrimaryKeySelectiveElementGenerated(answer, introspectedTable)) {
+        String before = ExplicitNullSupport.snapshot(introspectedTable, answer);
+        boolean accepted = context.getPlugins().sqlMapUpdateByPrimaryKeySelectiveElementGenerated(answer, introspectedTable);
+        ExplicitNullSupport.requireUnchanged(introspectedTable, before, answer, accepted);
+        if (accepted) {
             parentElement.addElement(answer);
         }
     }

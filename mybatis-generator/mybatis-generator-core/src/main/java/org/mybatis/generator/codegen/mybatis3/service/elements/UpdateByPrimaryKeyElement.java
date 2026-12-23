@@ -30,6 +30,11 @@ public class UpdateByPrimaryKeyElement extends AbstractServiceElementGenerator {
     @Override
     public void addElements(TopLevelClass parentElement) {
         boolean versionCheck = VersionCheckGenerationValidator.isEnabled(introspectedTable);
+        boolean hasEvent = serviceImplConfiguration.getEntityEvent().contains(EntityEventEnum.PRE_UPDATE.name())
+                || serviceImplConfiguration.getEntityEvent().contains(EntityEventEnum.UPDATED.name());
+        if (hasEvent) {
+            parentElement.addImportedType(EntityEventEnum.class.getCanonicalName());
+        }
 
         /* updateByPrimaryKeySelective */
         Method updateByPrimaryKeySelective = serviceMethods.getUpdateByPrimaryKey(parentElement, false, true, true);
@@ -41,23 +46,12 @@ public class UpdateByPrimaryKeyElement extends AbstractServiceElementGenerator {
                     .filter(RelationGeneratorConfiguration::isEnableUpdate)
                     .collect(Collectors.toList());
             outSubBatchMethodBody(updateByPrimaryKeySelective, "UPDATE", "record", parentElement, configs, false);
-            if (this.serviceImplConfiguration.getEntityEvent().contains(EntityEventEnum.UPDATED.name()) || this.serviceImplConfiguration.getEntityEvent().contains(EntityEventEnum.PRE_UPDATE.name())) {
-                overwriteParentUpdate(updateByPrimaryKeySelective, introspectedTable.getUpdateByPrimaryKeySelectiveStatementId(), parentElement);
-            }else{
-                updateByPrimaryKeySelective.addBodyLine("ServiceResult<{0}> result = super.{1}(record);"
-                        , entityType.getShortName()
-                        , introspectedTable.getUpdateByPrimaryKeySelectiveStatementId());
-                if (versionCheck) {
-                    addVersionConflictGuard(updateByPrimaryKeySelective,
-                            "result.isSuccess() && result.getAffectedRows() <= 0", parentElement);
-                }
-                updateByPrimaryKeySelective.addBodyLine("if (result.hasResult()) {\n" +
-                        "            return result;\n" +
-                        "        } else {\n" +
-                        "            return ServiceResult.failure(ServiceCodeEnum.WARN, result.getMessage());\n" +
-                        "        }");
-            }
+            addRelationUpdate(updateByPrimaryKeySelective,
+                    introspectedTable.getUpdateByPrimaryKeySelectiveStatementId(), versionCheck, hasEvent, parentElement);
             parentElement.addImportedType(SERVICE_CODE_ENUM);
+        } else if (hasEvent && !versionCheck && canDelegateEventOnlyWrite()) {
+            addEventDelegatingWrite(updateByPrimaryKeySelective, introspectedTable.getUpdateByPrimaryKeySelectiveStatementId(),
+                    EntityEventEnum.PRE_UPDATE, EntityEventEnum.UPDATED, false);
         } else {
             overwriteParentUpdate(updateByPrimaryKeySelective, introspectedTable.getUpdateByPrimaryKeySelectiveStatementId(), parentElement);
         }
@@ -78,27 +72,37 @@ public class UpdateByPrimaryKeyElement extends AbstractServiceElementGenerator {
                     .collect(Collectors.toList());
             Mb3GenUtil.addTransactionalAnnotation(parentElement,updateByPrimaryKey,"READ_COMMITTED");
             outSubBatchMethodBody(updateByPrimaryKey, "UPDATE", "record", parentElement, configs, false);
-            if (this.serviceImplConfiguration.getEntityEvent().contains(EntityEventEnum.UPDATED.name()) || this.serviceImplConfiguration.getEntityEvent().contains(EntityEventEnum.PRE_UPDATE.name())) {
-                overwriteParentUpdate(updateByPrimaryKey, introspectedTable.getUpdateByPrimaryKeyStatementId(), parentElement);
-            }else{
-                updateByPrimaryKey.addBodyLine("ServiceResult<{0}> result = super.{1}(record);"
-                        , entityType.getShortName()
-                        , introspectedTable.getUpdateByPrimaryKeyStatementId());
-                if (versionCheck) {
-                    addVersionConflictGuard(updateByPrimaryKey,
-                            "result.isSuccess() && result.getAffectedRows() <= 0", parentElement);
-                }
-                updateByPrimaryKey.addBodyLine("if (result.hasResult()) {\n" +
-                        "            return result;\n" +
-                        "        } else {\n" +
-                        "            return ServiceResult.failure(ServiceCodeEnum.WARN, result.getMessage());\n" +
-                        "        }");
-            }
+            addRelationUpdate(updateByPrimaryKey,
+                    introspectedTable.getUpdateByPrimaryKeyStatementId(), versionCheck, hasEvent, parentElement);
             parentElement.addImportedType(SERVICE_CODE_ENUM);
+        } else if (hasEvent && !versionCheck && canDelegateEventOnlyWrite()) {
+            addEventDelegatingWrite(updateByPrimaryKey, introspectedTable.getUpdateByPrimaryKeyStatementId(),
+                    EntityEventEnum.PRE_UPDATE, EntityEventEnum.UPDATED, false);
         } else {
             overwriteParentUpdate(updateByPrimaryKey, introspectedTable.getUpdateByPrimaryKeyStatementId(), parentElement);
         }
         parentElement.addMethod(updateByPrimaryKey);
+    }
+
+    private void addRelationUpdate(Method method, String methodName, boolean versionCheck,
+                                   boolean hasEvent, TopLevelClass parentElement) {
+        addEntityEvent(method, EntityEventEnum.PRE_UPDATE);
+        method.addBodyLine("ServiceResult<{0}> result = super.{1}(record);", entityType.getShortName(), methodName);
+        if (versionCheck) {
+            addVersionConflictGuard(method, "result.isSuccess() && result.getAffectedRows() <= 0", parentElement);
+        }
+        if (hasEvent) {
+            method.addBodyLine("if (!result.isSuccess()) {");
+            method.addBodyLine("TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();");
+            method.addBodyLine("}");
+            parentElement.addImportedType("org.springframework.transaction.interceptor.TransactionAspectSupport");
+        }
+        addSuccessfulEntityEvent(method, EntityEventEnum.UPDATED, false);
+        method.addBodyLine("if (result.hasResult()) {\n" +
+                "            return result;\n" +
+                "        } else {\n" +
+                "            return ServiceResult.failure(ServiceCodeEnum.WARN, result.getMessage());\n" +
+                "        }");
     }
 
     /**
