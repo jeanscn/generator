@@ -31,9 +31,9 @@
 | generator-core-ISSUE-0023 | 中 | 生成逻辑 | 两阶段导入预览管线硬编码 DefaultReadListener，业务转换无法复用解析期监听器 | 已复现 | 已处理（监听器工厂钩子 + 共享解析 + 结构化错误契约落地，2026-12-01） | — | 2026-11-30 | [内嵌子表导入接入缓存提交任务书](D:\vscode\tmri-ui4\docs\task\inner-list-import-cache-task.md) |
 | generator-core-ISSUE-0024 | 中 | 生成逻辑 | 定向生成时 ViewVo 组合查询 remark 跨表串值 | 已复现 | 待处理 | — | 2026-12-02 | [tmri-serv 审批单项目选择锁定任务书](D:\java\idea_projs10\tmri_v4\tmri-serv\src\main\resources\docs\task\approval-project-select-lock-task.md) |
 | generator-core-ISSUE-0025 | 中 | 测试与基线 | `SensitiveGenerationTest.offlineOutputBaseline` 场景0实体层摘要与基线漂移（既有） | 已复现 | 待处理 | — | 2026-12-01 | 关联 ISSUE-0013（同类基线待授权重录） |
-| generator-core-ISSUE-0026 | 低 | 测试与基线 | `ImportScopeAuditTest` 审计 `IGenSensitiveWord.java` 存在未引用 import `VgoFesodSheet`（既有） | 已复现（HEAD 同现） | 待处理 | — | 2026-12-02 | E01 多值字段查询任务全量回归旁路发现；与 ISSUE-0013 同类输出演进漂移 |
+| generator-core-ISSUE-0026 | 低 | 测试与基线 | `ImportScopeAuditTest` 审计 `IGenSensitiveWord.java` 存在未引用 import `VgoFesodSheet`（既有） | 已复现并修复 | 已解决（签名工厂移除无使用的外部类 import） | 待复核 | 2026-12-02 | E01 多值字段查询任务全量回归旁路发现；与 ISSUE-0013 同类输出演进漂移 |
 | generator-core-ISSUE-0027 | 低 | 生成逻辑 | `htmlButton` 的 `localeKey` 属性生成至前端视图配置但 tmri-ui4 无消费方 | 已修复并回归 | 已解决 | 待复核 | 2026-12-08 | [帮助手册三层结构任务书](D:\java\idea_projs0\trunk\vgosoft-basic\vgosoft-bizcore\src\main\resources\docs\task\manual-structure-task.md) M06 旁路发现 |
-| generator-core-ISSUE-0028 | 中 | 生成逻辑 | 开启版本检查时生成的 Service 包含非法右花括号 | 已复现 | 待处理 | — | 2026-12-24 | [文件发布人任务书](D:\java\idea_projs7\project-vgosoft\vgosoft-application\src\main\resources\docs\task\file-publish-user-task.md) G02 旁路发现 |
+| generator-core-ISSUE-0028 | 中 | 生成逻辑 | 开启版本检查时生成的 Service 包含非法右花括号 | 已修复并回归 | 待复核 | — | 2026-12-24 | [文件发布人任务书](D:\java\idea_projs7\project-vgosoft\vgosoft-application\src\main\resources\docs\task\file-publish-user-task.md) G02 旁路发现；2026-12-24 修正无参花括号行并增加 JavaParser 回归 |
 
 ## 2. 问题详情
 
@@ -41,12 +41,13 @@
 
 - 发现来源：2026-12-24 文件发布人事件兼容性回归的版本检查配置组合。
 - 位置与证据：`service\elements\UpdateByPrimaryKeyElement.java` 的 `addVersionConflictGuard`、`service\elements\UpdateBatchElement.java` 的版本冲突分支调用 `addBodyLine("'}'")`；`api\dom\java\Method.java` 的单参数重载直接保留字符串。固定消费配置开启 `versionCheck=true` 并生成后，JavaParser 在生成 Service 的三个位置报告 `'}'` 语法错误。
+- 修复与复核：已将上述两个无参数右花括号行改为直接输出 `}`，并在 `VersionCheckGenerationTest.truePropertyAddsSingleAndPerRowOldVersionPredicatesAndServiceRollback` 中增加生成 Service 的 JavaParser 解析断言。定向回归 `12` 项通过、失败与错误均为 `0`。
 - 问题现象与触发条件：启用版本检查且生成相应单条或批量更新方法时，输出的 Java 方法体含字符字面量形式的右花括号，无法作为合法代码解析。本次未另行执行完整消费项目编译。
 - 影响与分级依据：中。该 opt-in 组合的生成 Service 无法使用；未启用版本检查的表不受该问题影响，可暂时避免此生成配置。
 - 与当前任务的关系：目标 `ba_file_mgr` 未启用版本检查；该问题在本次修改前已存在，不属于本任务批准修复范围。复合配置运行验证因此受阻，不能记为通过。
 - 建议后续处理：由生成器维护方单独修复并以完整生成 Service 编译和版本冲突事务回归验证单条、批量及事件组合。
 - 责任与关联：生成器维护方待指定；关联文件发布人任务书 G02。
-- 更新与关闭记录：2026-12-24 首次登记，已复现、待处理。
+- 更新与关闭记录：2026-12-24 首次登记并修复；定向回归 12 项通过，剩余完整消费再生成与复核待跟进。
 
 ### generator-core-ISSUE-0001 CAS/逻辑删除回归依赖可变消费配置导致历史基线漂移
 
@@ -333,7 +334,7 @@
 - 与当前任务的关系：非主线，本任务只登记，未修改审计或生成逻辑。
 - 建议后续处理：核对敏感夹具 IGenSensitiveWord 输出中 `VgoFesodSheet` 引用是否真实缺失（Fesod 迁移遗留孤儿 import 或审计判定口径），与 ISSUE-0013 授权重录/孤儿 import 修复一并安排。
 - 责任与关联：`mybatis-generator-core` Service 生成与 import 审计维护方，负责人待指定；关联 ISSUE-0013。
-- 更新与关闭记录：2026-12-02 首次登记，低 / 已复现 / 待处理；未修改。
+- 更新与关闭记录：2026-12-02 首次登记，低 / 已复现 / 待处理；未修改。2026-12-24 修复：`ServiceMethods.getParseExcelImportMethod` 不再为接口签名额外登记外部类 `VgoFesodSheet`，`VgoFesodSheet.BoundedReadResult` 已由 `parseResultType` 独立登记；实现类方法体所需的 `VgoFesodSheet` import 仍由 `ExcelImportWorkflowElement` 在使用位置登记。已执行 `mvn -q -pl mybatis-generator-core -Dtest=ImportScopeAuditTest test` 通过；复核状态待复核。
 
 ### generator-core-ISSUE-0027 `htmlButton` 的 `localeKey` 属性生成至前端视图配置但 tmri-ui4 无消费方
 

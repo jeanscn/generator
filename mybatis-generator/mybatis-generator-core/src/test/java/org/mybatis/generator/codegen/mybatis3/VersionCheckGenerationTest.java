@@ -131,6 +131,7 @@ class VersionCheckGenerationTest {
                 "TransactionAspectSupport.currentTransactionStatus().setRollbackOnly()",
                 "ServiceResult.failure(ServiceCodeEnum.WARN, \"版本冲突，请刷新后重试\")",
                 "ServiceResult.failure(ServiceCodeEnum.WARN, \"批量更新存在版本冲突，请刷新后重试\")");
+        StaticJavaParser.parse(service);
     }
 
     /** 校验各类生成写方法保留失败码、原始消息及同一异常 cause。 */

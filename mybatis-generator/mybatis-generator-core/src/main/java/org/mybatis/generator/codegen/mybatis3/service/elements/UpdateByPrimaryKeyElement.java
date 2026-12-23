@@ -135,7 +135,7 @@ public class UpdateByPrimaryKeyElement extends AbstractServiceElementGenerator {
         method.addBodyLine("if ({0}) '{'", noRowsCondition);
         method.addBodyLine("TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();");
         method.addBodyLine("return ServiceResult.failure(ServiceCodeEnum.WARN, \"版本冲突，请刷新后重试\");");
-        method.addBodyLine("'}'");
+        method.addBodyLine("}");
         parentElement.addImportedType("org.springframework.transaction.interceptor.TransactionAspectSupport");
         parentElement.addImportedType(SERVICE_CODE_ENUM);
     }

@@ -64,7 +64,7 @@ public class UpdateBatchElement extends AbstractServiceElementGenerator {
             method.addBodyLine("if (i != {0}.size()) '{'", entityType.getShortNameFirstLowCase() + "s");
             method.addBodyLine("TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();");
             method.addBodyLine("return ServiceResult.failure(ServiceCodeEnum.WARN, \"批量更新存在版本冲突，请刷新后重试\");");
-            method.addBodyLine("'}'");
+            method.addBodyLine("}");
             parentElement.addImportedType("org.springframework.transaction.interceptor.TransactionAspectSupport");
         }
         //增加update事件发布
