@@ -26,7 +26,7 @@
 | generator-core-ISSUE-0015 | 中 | 生成逻辑 | 数据库列无默认值时生成 `this.field = ;` 空初始化表达式 | 已复现 | 待处理 | — | 2026-11-20 | 敏感词精简重构 S03 旁路发现 |
 | generator-core-ISSUE-0016 | 低 | 命名一致性 | RequestVo 字段命名 `isHideIds` 与 JSON 属性名不一致 | 已定位根因并修复（2026-11-22） | 已处理（字段改 hideIds + 新增 is 前缀布尔校验器） | — | 2026-11-22 | 隐藏列表任务联调发现 |
 | generator-core-ISSUE-0020 | 中 | 数据一致性 | 条件删除事件预读集合与实际删除集合的并发一致性待确认 | 源码已定位 | 已解决 | 待复核 | 2026-11-27 | [主子表动态关系任务书 W04](D:\vscode\tmri-ui4\docs\task\master-detail-dynamic-relation-task.md) |
-| generator-core-ISSUE-0021 | 低 | 测试与基线 | 全量测试中 SaveBatch 白名单断言与无版本逻辑删除布局校验既有失败 | 已复现 | 待处理 | — | 2026-11-30 | [页面导航器生成任务书 §6](task/page-navigator-generation-task.md) |
+| generator-core-ISSUE-0021 | 低 | 测试与基线 | 全量测试中 SaveBatch 白名单断言与无版本逻辑删除布局校验既有失败 | 已复现并定位根因 | 已解决（测试断言与夹具对齐现行契约，生成逻辑无缺陷） | 待复核 | 2026-11-30 | [页面导航器生成任务书 §6](task/page-navigator-generation-task.md) |
 | generator-core-ISSUE-0022 | 低 | 数据一致性 | `onlyTables` 限定生成会截断模块聚合初始化 SQL 并改写权限排序 | 已复现 | 待处理 | — | 2026-11-30 | [vgosoft-flowable 外出授权任务书 T15](D:\java\idea_projs0\trunk\vgosoft-basic\vgosoft-flowable\src\main\resources\docs\task\delegate-authorization-implementation-task.md)；2026-12-02 tmri-serv 复现 |
 | generator-core-ISSUE-0023 | 中 | 生成逻辑 | 两阶段导入预览管线硬编码 DefaultReadListener，业务转换无法复用解析期监听器 | 已复现 | 已处理（监听器工厂钩子 + 共享解析 + 结构化错误契约落地，2026-12-01） | — | 2026-11-30 | [内嵌子表导入接入缓存提交任务书](D:\vscode\tmri-ui4\docs\task\inner-list-import-cache-task.md) |
 | generator-core-ISSUE-0024 | 中 | 生成逻辑 | 定向生成时 ViewVo 组合查询 remark 跨表串值 | 历史已复现；本次全表生成未复现 | 不处理（本次关闭，后续再发现时重新评估） | — | 2026-12-02 | [tmri-serv 审批单项目选择锁定任务书](D:\java\idea_projs10\tmri_v4\tmri-serv\src\main\resources\docs\task\approval-project-select-lock-task.md) |
@@ -279,7 +279,7 @@
 - 与当前任务的关系：与页面导航改动无关，本轮只登记，不修改测试或生成逻辑。
 - 建议后续处理：核对 SaveBatch 断言的过滤集合是否随消费配置漂移；排查 `requiredColumns`/`elementRequired` 对无 `version_` 列表的注入来源，确认后修正生成逻辑或测试夹具。
 - 责任与关联：`mybatis-generator-core` 测试与生成维护方，负责人待指定。
-- 更新与关闭记录：2026-11-30 首次登记，低 / 已复现 / 待处理；未修改。
+- 更新与关闭记录：2026-11-30 首次登记，低 / 已复现 / 待处理；未修改。2026-12-24 在 HEAD（bf0de1ba）干净副本复现 1 失败 2 错误并修复，仅改测试：① SaveBatch 断言自提交 1d734124 起过期——菜单镜像行使未配置白名单时仍产出 `data-permission-<表名>.sql`（配置指南 `apiPermissions` 节已约定），改为断言文件仅含菜单镜像行、不含接口级权限行，命中白名单时精确包含 `savebatch` 权限 code；② 无版本用例原在插件 `initialized` 回调才移除 `version_`，晚于 `TableConfiguration` 按实际列计算 `elementRequired`，造成夹具自身不一致，改为以 `IgnoredColumn` 在内省阶段排除；`elementRequired` 按 `isRequired()` 的自动注入仅遍历实际列，真实无版本表不会由此注入 `version_`，布局校验保持不变。干净副本叠加本修复后两个测试类 23 项全部通过。同日 ISSUE-0020 提交 ce4e2352 将启用锁定查询时的预读改为 `selectByExampleForUpdate`，同步对齐 `SaveBatchGenerationTest` 两处旧预读断言。
 
 ### generator-core-ISSUE-0022 `onlyTables` 限定生成会截断模块聚合初始化 SQL 并改写权限排序
 

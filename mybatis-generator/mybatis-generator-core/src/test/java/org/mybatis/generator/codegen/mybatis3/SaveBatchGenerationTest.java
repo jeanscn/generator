@@ -53,7 +53,7 @@ class SaveBatchGenerationTest {
                 .as("Service实现saveBatch方法")
                 .contains("saveBatch(List<SensitiveCategory> inserts, List<SensitiveCategory> updates, List<String> deleteIds)")
                 .contains("@Transactional")
-                .contains("mapper.selectByExample(example)")
+                .contains("mapper.selectByExampleForUpdate(example)")
                 .contains("this.deleteByExample(example)")
                 .contains("if (!deleteResult.isSuccess())")
                 .contains("this.updateBatchByPrimaryKey(updates)")
@@ -108,22 +108,24 @@ class SaveBatchGenerationTest {
         String impl = content(generate(xml), "AbstractSensitiveCategoryImpl.java");
         String batch = StaticJavaParser.parse(impl).getClassByName("AbstractSensitiveCategoryImpl").orElseThrow()
                 .getMethodsByName("saveBatch").get(0).toString();
-        assertThat(batch).contains("mapper.selectByExample(example)").doesNotContain("this.selectByExample(example)");
+        assertThat(batch).contains("mapper.selectByExampleForUpdate(example)").doesNotContain("this.selectByExample");
     }
 
     /**
-     * apiPermissions 白名单命中 saveBatch 时生成权限注解与权限数据；未配置白名单时不生成。
+     * apiPermissions 白名单命中 saveBatch 时生成权限注解与权限数据；未配置白名单时权限文件仅含菜单镜像行。
      */
     @Test
     void emitsSaveBatchPermissionOnlyWhenWhitelisted() throws Exception {
-        // 基线（未配置 apiPermissions）：端点生成但无 @PreAuthorize 与接口级权限数据
+        // 基线（未配置 apiPermissions）：端点生成但无 @PreAuthorize 与接口级权限行，权限文件仍随菜单镜像行产出
         // （按钮级 data-permission-action-*.sql 不受白名单影响，不属于断言范围）
         List<GeneratedFile> baseline = generate(CasConsumerBaselineTest.consumerSnapshotTestXml());
         String baselineController = content(baseline, "AbstractSensitiveCategoryController.java");
         assertThat(baselineController)
                 .contains("save-batch")
                 .doesNotContain("savebatch'");
-        assertThat(fileNames(baseline)).noneMatch(SaveBatchGenerationTest::isApiPermissionFile);
+        assertThat(apiPermissionSql(baseline))
+                .contains("'SensitiveCategory'", "'SensitiveWord'")
+                .doesNotContain("'sensitive:");
 
         // 白名单注入 saveBatch：生成权限注解及 data-permission 数据
         String xml = CasConsumerBaselineTest.consumerSnapshotTestXml()
@@ -134,12 +136,8 @@ class SaveBatchGenerationTest {
         assertThat(controller)
                 .contains("@PreAuthorize")
                 .contains("savebatch')");
-        assertThat(fileNames(files)).anyMatch(SaveBatchGenerationTest::isApiPermissionFile);
-        String permissionSql = files.stream()
-                .filter(f -> isApiPermissionFile(f.getFileName()))
-                .map(SaveBatchGenerationTest::formatted)
-                .reduce(String::concat).orElse("");
-        assertThat(permissionSql).contains("savebatch");
+        assertThat(apiPermissionSql(files))
+                .contains("'sensitive:sensitivecategoryimpl:savebatch'");
     }
 
     private List<GeneratedFile> generate(String xml) throws Exception {
@@ -166,8 +164,9 @@ class SaveBatchGenerationTest {
                 .orElseThrow(() -> new AssertionError("缺少生成文件：" + fileName));
     }
 
-    private List<String> fileNames(List<GeneratedFile> files) {
-        return files.stream().map(GeneratedFile::getFileName).toList();
+    private String apiPermissionSql(List<GeneratedFile> files) {
+        return files.stream().filter(f -> isApiPermissionFile(f.getFileName()))
+                .map(SaveBatchGenerationTest::formatted).reduce("", String::concat);
     }
 
     /**

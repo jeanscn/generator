@@ -11,7 +11,7 @@ import org.mybatis.generator.api.dom.java.TopLevelClass;
 import org.mybatis.generator.api.dom.xml.Document;
 import org.mybatis.generator.api.dom.xml.XmlElement;
 import org.mybatis.generator.config.Configuration;
-import org.mybatis.generator.config.PluginConfiguration;
+import org.mybatis.generator.config.IgnoredColumn;
 import org.mybatis.generator.config.xml.ConfigurationParser;
 import org.mybatis.generator.internal.DefaultShellCallback;
 
@@ -142,10 +142,9 @@ class LogicalDeleteGenerationTest {
     @ValueSource(strings = {"single", "list"})
     void supportsNonVersionedTables(String parameterType) throws Exception {
         var config = parse("true", "id_", parameterType);
-        var plugin = new PluginConfiguration();
-        plugin.setConfigurationType(LogicalDeletePlugin.class.getName());
-        plugin.addProperty("mode", "no-version");
-        config.getContexts().get(0).addPluginConfiguration(plugin);
+        // 在内省阶段排除版本列，使必填列等派生配置与真实无版本表一致
+        config.getContexts().get(0).getTableConfigurations()
+                .forEach(table -> table.addIgnoredColumn(new IgnoredColumn("version_")));
         String mapper = file(generate(config), "SensitiveCategoryMapper.xml");
         String id = parameterType.equals("single") ? "deleteByColumnId" : "deleteByColumnIds";
         var statement = java.util.regex.Pattern.compile("(?s)<update id=\"" + id + "\">(.*?)</update>")
@@ -182,8 +181,6 @@ class LogicalDeleteGenerationTest {
         public void initialized(AbstractIntrospectedTable table) {
             if ("column".equals(properties.getProperty("mode"))) {
                 table.getColumn("delete_flag").ifPresent(c -> c.setNullable(true));
-            } else if ("no-version".equals(properties.getProperty("mode"))) {
-                table.getColumn("version_").ifPresent(c -> table.getBaseColumns().remove(c));
             } else if ("missing-flag".equals(properties.getProperty("mode"))) {
                 table.getColumn("delete_flag").ifPresent(c -> table.getBaseColumns().remove(c));
             } else if ("generated-flag".equals(properties.getProperty("mode"))) {
