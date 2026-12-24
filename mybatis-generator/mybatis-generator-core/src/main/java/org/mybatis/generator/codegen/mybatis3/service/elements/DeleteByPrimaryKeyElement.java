@@ -47,7 +47,12 @@ public class DeleteByPrimaryKeyElement extends AbstractServiceElementGenerator {
             if (!containPreDeleteEvent && !containDeletedEvent) {
                 Mb3GenUtil.addTransactionalAnnotation(parentElement,method,"DEFAULT");
             }
-            method.addBodyLine("ServiceResult<{0}> result = this.selectByPrimaryKey({1});", entityType.getShortName(), pks);
+            if (introspectedTable.getTableConfiguration().isSelectForUpdateEnabled()
+                    && introspectedTable.getRules().generateSelectByPrimaryKeyForUpdate()) {
+                method.addBodyLine("ServiceResult<{0}> result = this.selectByPrimaryKeyForUpdate({1});", entityType.getShortName(), pks);
+            } else {
+                method.addBodyLine("ServiceResult<{0}> result = this.selectByPrimaryKey({1});", entityType.getShortName(), pks);
+            }
             method.addBodyLine("if (!result.isSuccess()) {");
             method.addBodyLine("throw new IllegalStateException(\"删除前查询失败：\" + result.getMessage(), result.getException());");
             method.addBodyLine("}");
@@ -109,7 +114,12 @@ public class DeleteByPrimaryKeyElement extends AbstractServiceElementGenerator {
                 .collect(Collectors.joining(","));
         method.addBodyLine("try {");
         //增加PRE_DELETE事件发布
-        method.addBodyLine("ServiceResult<{0}> result = selectByPrimaryKey({1});",entityType.getShortName(),ids);
+        if (introspectedTable.getTableConfiguration().isSelectForUpdateEnabled()
+                && introspectedTable.getRules().generateSelectByPrimaryKeyForUpdate()) {
+            method.addBodyLine("ServiceResult<{0}> result = selectByPrimaryKeyForUpdate({1});",entityType.getShortName(),ids);
+        } else {
+            method.addBodyLine("ServiceResult<{0}> result = selectByPrimaryKey({1});",entityType.getShortName(),ids);
+        }
         method.addBodyLine("if (!result.isSuccess()) {");
         method.addBodyLine("throw new IllegalStateException(\"删除前查询失败：\" + result.getMessage(), result.getException());");
         method.addBodyLine("}");

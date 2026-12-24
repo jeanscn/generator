@@ -52,7 +52,26 @@ public class DeleteByColumnElement extends AbstractServiceElementGenerator {
         if (containPreDeleteEvent || containDeletedEvent) {
             Mb3GenUtil.addTransactionalAnnotation(parentElement, methodByColumn, "DEFAULT");
             methodByColumn.addBodyLine("int ret = 0;");
-            methodByColumn.addBodyLine(" List<{0}> items = mapper.{1}({2});",entityType.getShortName(),configuration.getMethodName(),params);
+            if (introspectedTable.getTableConfiguration().isSelectForUpdateEnabled()
+                    && introspectedTable.getRules().generateSelectByExampleForUpdate()) {
+                parentElement.addImportedType(new FullyQualifiedJavaType(introspectedTable.getExampleType()));
+                methodByColumn.addBodyLine("{0} example = new {0}();", exampleType.getShortName());
+                methodByColumn.addBodyLine("var criteria = example.createCriteria();");
+                configuration.getColumns().forEach(column -> {
+                    String argument = column.getJavaProperty() + (configuration.getParameterList() ? "s" : "");
+                    String methodName = configuration.getParameterList()
+                            ? "and" + org.mybatis.generator.internal.util.JavaBeansUtil.getCamelCaseString(column.getJavaProperty(), true) + "In"
+                            : "and" + org.mybatis.generator.internal.util.JavaBeansUtil.getCamelCaseString(column.getJavaProperty(), true) + "EqualTo";
+                    methodByColumn.addBodyLine("criteria.{0}({1});", methodName, argument);
+                });
+                methodByColumn.addBodyLine("ServiceResult<List<{0}>> result = this.selectByExampleForUpdate(example);", entityType.getShortName());
+                methodByColumn.addBodyLine("if (!result.isSuccess() || result.getResult() == null) {");
+                methodByColumn.addBodyLine("throw new IllegalStateException(\"删除前查询失败：\" + result.getMessage(), result.getException());");
+                methodByColumn.addBodyLine("}");
+                methodByColumn.addBodyLine("List<{0}> items = result.getResult();", entityType.getShortName());
+            } else {
+                methodByColumn.addBodyLine(" List<{0}> items = mapper.{1}({2});",entityType.getShortName(),configuration.getMethodName(),params);
+            }
             methodByColumn.addBodyLine("if (!items.isEmpty()) {");
             if (containPreDeleteEvent) {
                 methodByColumn.addBodyLine("if (publisher != null) {");

@@ -169,6 +169,20 @@ public class DeleteTransactionGenerationTest {
     }
 
     @Test
+    void deleteMethodsPreferGeneratedLockQueriesWhenEnabled() throws Exception {
+        var type = StaticJavaParser.parse(generateService("PRE_DELETE,DELETED"))
+                .getClassByName("AbstractSensitiveCategoryImpl").orElseThrow();
+        String primary = type.getMethodsByName("deleteByPrimaryKey").get(0).toString();
+        String example = type.getMethodsByName("deleteByExample").get(0).toString();
+        String column = type.getMethodsByName("deleteByColumnIdAndVersion").get(0).toString();
+        String saveBatch = type.getMethodsByName("saveBatch").get(0).toString();
+        assertThat(primary).contains("selectByPrimaryKeyForUpdate");
+        assertThat(example).contains("selectByExampleForUpdate");
+        assertThat(column).contains("selectByExampleForUpdate", "andIdEqualTo", "andVersionEqualTo");
+        assertThat(saveBatch).contains("mapper.selectByExampleForUpdate(example)");
+    }
+
+    @Test
     void deletedOnlyStillGeneratesExampleEventAndPrimaryLookup() throws Exception {
         var type = StaticJavaParser.parse(generateService("DELETED"))
                 .getClassByName("AbstractSensitiveCategoryImpl").orElseThrow();
@@ -303,6 +317,13 @@ public class DeleteTransactionGenerationTest {
         public void andIdIn(List<String> ids) {
             this.ids = ids;
         }
+
+        public void andIdEqualTo(String id) {
+            this.ids = List.of(id);
+        }
+
+        public void andVersionEqualTo(Integer version) {
+        }
     }
 
     public abstract static class Harness implements Operations {
@@ -336,6 +357,14 @@ public class DeleteTransactionGenerationTest {
             return ServiceResult.success(rows(example.ids));
         }
 
+        public ServiceResult<SensitiveCategory> selectByPrimaryKeyForUpdate(String id) {
+            return selectByPrimaryKey(id);
+        }
+
+        public ServiceResult<List<SensitiveCategory>> selectByExampleForUpdate(SensitiveCategoryExample example) {
+            return selectByExample(example);
+        }
+
         public ServiceResult<List<SensitiveCategory>> updateBatchByPrimaryKey(List<SensitiveCategory> items) {
             return ServiceResult.success(items, items.size());
         }
@@ -360,6 +389,10 @@ public class DeleteTransactionGenerationTest {
                     throw new IllegalStateException("模拟查询失败");
                 }
                 return rows(example.ids);
+            }
+
+            public List<SensitiveCategory> selectByExampleForUpdate(SensitiveCategoryExample example) {
+                return selectByExample(example);
             }
 
             public int deleteByPrimaryKey(String id) {

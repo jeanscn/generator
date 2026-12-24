@@ -25,11 +25,11 @@
 | generator-core-ISSUE-0014 | 低 | 测试与基线 | 消费配置精简重构触发 consumerXml 夹具漂移 | 已复现并归因 | 部分处理（夹具固定快照，遗留基线待 ISSUE-0013 授权重录） | — | 2026-11-20 | 敏感词精简重构回归旁路发现 |
 | generator-core-ISSUE-0015 | 中 | 生成逻辑 | 数据库列无默认值时生成 `this.field = ;` 空初始化表达式 | 已复现 | 待处理 | — | 2026-11-20 | 敏感词精简重构 S03 旁路发现 |
 | generator-core-ISSUE-0016 | 低 | 命名一致性 | RequestVo 字段命名 `isHideIds` 与 JSON 属性名不一致 | 已定位根因并修复（2026-11-22） | 已处理（字段改 hideIds + 新增 is 前缀布尔校验器） | — | 2026-11-22 | 隐藏列表任务联调发现 |
-| generator-core-ISSUE-0020 | 中 | 数据一致性 | 条件删除事件预读集合与实际删除集合的并发一致性待确认 | 源码已定位 | 待确认 | — | 2026-11-27 | [主子表动态关系任务书 W04](D:\vscode\tmri-ui4\docs\task\master-detail-dynamic-relation-task.md) |
+| generator-core-ISSUE-0020 | 中 | 数据一致性 | 条件删除事件预读集合与实际删除集合的并发一致性待确认 | 源码已定位 | 已解决 | 待复核 | 2026-11-27 | [主子表动态关系任务书 W04](D:\vscode\tmri-ui4\docs\task\master-detail-dynamic-relation-task.md) |
 | generator-core-ISSUE-0021 | 低 | 测试与基线 | 全量测试中 SaveBatch 白名单断言与无版本逻辑删除布局校验既有失败 | 已复现 | 待处理 | — | 2026-11-30 | [页面导航器生成任务书 §6](task/page-navigator-generation-task.md) |
 | generator-core-ISSUE-0022 | 低 | 数据一致性 | `onlyTables` 限定生成会截断模块聚合初始化 SQL 并改写权限排序 | 已复现 | 待处理 | — | 2026-11-30 | [vgosoft-flowable 外出授权任务书 T15](D:\java\idea_projs0\trunk\vgosoft-basic\vgosoft-flowable\src\main\resources\docs\task\delegate-authorization-implementation-task.md)；2026-12-02 tmri-serv 复现 |
 | generator-core-ISSUE-0023 | 中 | 生成逻辑 | 两阶段导入预览管线硬编码 DefaultReadListener，业务转换无法复用解析期监听器 | 已复现 | 已处理（监听器工厂钩子 + 共享解析 + 结构化错误契约落地，2026-12-01） | — | 2026-11-30 | [内嵌子表导入接入缓存提交任务书](D:\vscode\tmri-ui4\docs\task\inner-list-import-cache-task.md) |
-| generator-core-ISSUE-0024 | 中 | 生成逻辑 | 定向生成时 ViewVo 组合查询 remark 跨表串值 | 已复现 | 待处理 | — | 2026-12-02 | [tmri-serv 审批单项目选择锁定任务书](D:\java\idea_projs10\tmri_v4\tmri-serv\src\main\resources\docs\task\approval-project-select-lock-task.md) |
+| generator-core-ISSUE-0024 | 中 | 生成逻辑 | 定向生成时 ViewVo 组合查询 remark 跨表串值 | 历史已复现；本次全表生成未复现 | 不处理（本次关闭，后续再发现时重新评估） | — | 2026-12-02 | [tmri-serv 审批单项目选择锁定任务书](D:\java\idea_projs10\tmri_v4\tmri-serv\src\main\resources\docs\task\approval-project-select-lock-task.md) |
 | generator-core-ISSUE-0025 | 中 | 测试与基线 | `SensitiveGenerationTest.offlineOutputBaseline` 场景0实体层摘要与基线漂移（既有） | 已复现 | 待处理 | — | 2026-12-01 | 关联 ISSUE-0013（同类基线待授权重录） |
 | generator-core-ISSUE-0026 | 低 | 测试与基线 | `ImportScopeAuditTest` 审计 `IGenSensitiveWord.java` 存在未引用 import `VgoFesodSheet`（既有） | 已复现并修复 | 已解决（签名工厂移除无使用的外部类 import） | 待复核 | 2026-12-02 | E01 多值字段查询任务全量回归旁路发现；与 ISSUE-0013 同类输出演进漂移 |
 | generator-core-ISSUE-0027 | 低 | 生成逻辑 | `htmlButton` 的 `localeKey` 属性生成至前端视图配置但 tmri-ui4 无消费方 | 已修复并回归 | 已解决 | 待复核 | 2026-12-08 | [帮助手册三层结构任务书](D:\java\idea_projs0\trunk\vgosoft-basic\vgosoft-bizcore\src\main\resources\docs\task\manual-structure-task.md) M06 旁路发现 |
@@ -268,7 +268,7 @@
 - 与当前任务的关系：需求负责人确认 W04 按业务串行前提验收，强并发方案另行评估；现有隔离事务测试未覆盖该场景，本轮不扩展并发机制。
 - 建议后续处理：核对目标数据库隔离和全部相关写入口，在明确业务一致性要求后评估锁定记录、约束或串行化方案，并以真实生成方法及目标数据库并发测试验证事件集合与删除集合一致。
 - 责任与关联：生成器维护方与消费业务维护方，负责人待指定；关联[主子表动态关系任务书 W04](D:\vscode\tmri-ui4\docs\task\master-detail-dynamic-relation-task.md)。
-- 更新与关闭记录：2026-11-27 首次登记，中 / 源码已定位 / 待确认；仅记录风险，未复现或修复。
+- 更新与关闭记录：2026-11-27 首次登记，中 / 源码已定位 / 待确认；仅记录风险，未复现或修复。2026-12-24 修复：启用 `enableSelectForUpdate=true` 时，`deleteByPrimaryKey`、`deleteByExample`、按列删除和 `saveBatch` 删除预读统一使用锁定查询先锁后删；按列删除由列条件构造 Example 后调用 `selectByExampleForUpdate`。`DeleteTransactionGenerationTest` 定向回归通过，关闭当前未执行真实数据库并发复现的实现缺口；跨数据库隔离级别、锁竞争、超时与重试仍需宿主独立复核。
 
 ### generator-core-ISSUE-0021 全量测试中 SaveBatch 与无版本逻辑删除用例既有失败
 
@@ -310,9 +310,9 @@
 - 问题现象与触发条件：同一次生成会话处理多表时，同名列的组合查询描述疑似共享可变状态，后处理表沿用前表的 remark。
 - 影响与分级依据：中。查询条件标签显示错误，且漂移不易察觉，可能随其他改动一起提交。
 - 与当前任务的关系：非主线；本轮已 `svn revert` 恢复受影响 ViewVo，未修改生成器。
-- 建议后续处理：排查 CompositeQuery/列 remark 的缓存或对象复用，按表隔离；补充多表同名列 remark 不串值的回归测试。
+- 建议后续处理：本次按负责人决定关闭；后续再发现相同现象时补充本条证据并重新评估，必要时排查 CompositeQuery/列 remark 的缓存或对象复用，补充多表同名列 remark 隔离回归测试。
 - 责任与关联：`mybatis-generator-core` Vo 生成维护方，负责人待指定；关联 [审批单项目选择锁定任务书](D:\java\idea_projs10\tmri_v4\tmri-serv\src\main\resources\docs\task\approval-project-select-lock-task.md)。
-- 更新与关闭记录：2026-12-02 首次登记，中 / 已复现 / 待处理；未修改。
+- 更新与关闭记录：2026-12-02 首次登记，中 / 已复现 / 待处理；未修改。2026-12-24 经负责人授权使用 tmri-serv 业务配置全表生成并调试，同一会话中 `tmri_execute_type`、`tmri_execute_change`、`tmri_procure_purpose` 的 `execute_type` 查询注解依次为“实施方式”“变更后方式”“实施方式”，生成后的相关 ViewVo 未观察到历史串值。使用的是本地 Maven 仓库 1.8.0-SNAPSHOT 工件，其中 `ViewMetaAnnotationPlugin` 和 `CompositeQueryDesc` 的源码包内容与工作区一致，未确认整个工件与当前源码一致；本次不是隔离输出或历史九表定向生成，未覆盖不同表顺序，不能据此证明缺陷不存在或已经修复。未修改生成器代码，未补充回归测试。负责人决定本次不再处理并关闭，后续再发现时记录证据并重新评估。
 
 ### generator-core-ISSUE-0025 `SensitiveGenerationTest.offlineOutputBaseline` 场景0实体层摘要与基线漂移（既有）
 

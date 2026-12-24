@@ -40,7 +40,12 @@ public class DeleteByExampleElement extends AbstractServiceElementGenerator {
         List<RelationGeneratorConfiguration> collect = introspectedTable.getTableConfiguration().getRelationGeneratorConfigurations().stream()
                 .filter(RelationGeneratorConfiguration::isEnableDelete)
                 .collect(Collectors.toList());
-        deleteByExampleMethod.addBodyLine("ServiceResult<List<{0}>> result = this.selectByExample(example);", entityType.getShortName(), entityType.getShortNameFirstLowCase());
+        if (introspectedTable.getTableConfiguration().isSelectForUpdateEnabled()
+                && introspectedTable.getRules().generateSelectByExampleForUpdate()) {
+            deleteByExampleMethod.addBodyLine("ServiceResult<List<{0}>> result = this.selectByExampleForUpdate(example);", entityType.getShortName(), entityType.getShortNameFirstLowCase());
+        } else {
+            deleteByExampleMethod.addBodyLine("ServiceResult<List<{0}>> result = this.selectByExample(example);", entityType.getShortName(), entityType.getShortNameFirstLowCase());
+        }
         if (containPreDeleteEvent || containDeletedEvent || !collect.isEmpty()) {
             deleteByExampleMethod.addBodyLine("if (!result.isSuccess() || result.getResult() == null) {");
             deleteByExampleMethod.addBodyLine("throw new IllegalStateException(\"删除前查询失败：\" + result.getMessage(), result.getException());");

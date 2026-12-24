@@ -57,7 +57,12 @@ public class SaveBatchElement extends AbstractServiceElementGenerator {
         }
         boolean canSelect = introspectedTable.getRules().generateSelectByExampleWithoutBlobs();
         if (canSelect) {
-            method.addBodyLine("List<{0}> existing = mapper.selectByExample(example);", entityType.getShortName());
+            if (introspectedTable.getTableConfiguration().isSelectForUpdateEnabled()
+                    && introspectedTable.getRules().generateSelectByExampleForUpdate()) {
+                method.addBodyLine("List<{0}> existing = mapper.selectByExampleForUpdate(example);", entityType.getShortName());
+            } else {
+                method.addBodyLine("List<{0}> existing = mapper.selectByExample(example);", entityType.getShortName());
+            }
             method.addBodyLine("if (existing == null) {");
             method.addBodyLine("throw new IllegalStateException(\"删除前查询未返回记录列表\");");
             method.addBodyLine("}");
