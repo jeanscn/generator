@@ -1672,6 +1672,43 @@ generateHtml、普通 descriptor、innerList 下可声明按钮；Vue 列表按�
 | `componentType` | 动作组件类型 | `button` | vue3和html | icon/text/popSelect/button。 |
 | `uiFrameType` | DTD 预留框架选择 | Parser 未读取 | vue3和html | **当前未生效**，不切换按钮生成分支。 |
 
+**自定义按钮国际化配置规范**
+
+新增或调整自定义 `htmlButton` 时，须配置 `localeKey`，并同步维护宿主支持的各语言资源；检查既有配置时补齐缺失的键，不因本规范擅自重命名已有键。业务键使用以下命名约定，生成器不会自动推导键名或创建翻译：
+
+```text
+模块.表关键字[.位置].操作类型
+```
+
+1. **模块**取配置中的 `moduleKeyword`，不是 Maven 模块名。例如 `moduleKeyword="organization"` 使用 `organization`。
+2. **表关键字**取声明按钮的表对应业务关键字，去掉项目、模块等无业务区分作用的表名前缀；多词可分段，保留区分业务对象所需的语义。例如 `org_user` 使用 `user`，`tmri_plan_detail_pre` 使用 `plan.detail.pre`。子表按钮同样按声明它的配置所属表确定，不按按钮 ID 推断表名。
+3. **位置**根据按钮实际被引用的列表位置判断，而不是仅看 ID、样式类或 handler：
+
+   以下示例仅说明命名方式，不表示对应按钮均已存在。
+
+   | 位置 | 键中的位置段 | 示例 |
+   |---|---|---|
+   | 模块主列表右上工具栏 | 省略 | `organization.user.resetPassword` |
+   | 模块主列表行操作 | `row` | `organization.user.row.setRoles` |
+   | 页面内子表工具栏操作 | `inner` | `serv.plan.inner.add` |
+   | 页面内子表行操作 | `inner.row` | `serv.plan.inner.row.view` |
+
+   按 `viewVo` 的 `toolbar` / `actionColumn`，以及子表的 `vxeListButtons` / `toolbar` / `actionColumn` 等实际引用和消费位置判定；`htmlElementInnerList`、`innerListView` 的按钮也遵循相同位置规则。
+4. **操作类型**使用能表达实际动作的英文标识，常用 `view`（查看）、`edit`（编辑）、`remove`（删除）、`add`（新增）；业务动作使用清晰的 lowerCamelCase，例如 `resetPassword`、`setRoles`。不同表或位置的动作不得仅因按钮 ID 相同而复用错误的键；确实共享同一语义及翻译时可复用既有公共键。
+
+例如，`org_user` 所属 `viewVo` 中的行按钮可配置为：
+
+```xml
+<viewVo actionColumn="ROW_VIEW,row-permission-set-roles">
+    <htmlButton id="row-permission-set-roles" label="权限角色设置"
+                localeKey="organization.user.row.setRoles"/>
+</viewVo>
+```
+
+在宿主的各语言资源中提供同一路径，例如中文 `organization.user.row.setRoles` 为“权限角色设置”，英文为“Set permission roles”。`label` 保留明确的默认文案；仅有 `title` 的既有按钮应核对目标消费端，不能假定其会作为 `localeKey` 缺失时的回退文案。TMRI 宿主业务语言资源分别维护在 `D:\vscode\tmri-ui4\src\locales\lang\zh-cn.ts` 和 `D:\vscode\tmri-ui4\src\locales\lang\en.ts`；其他宿主使用自身实际加载的语言资源，不在生成器中硬编码业务翻译。
+
+配置后核对动作键引用、各语言资源路径与文案，并按目标端检查实际生成的按钮元数据及语言切换效果。仅修改配置或语言文件不会更新既有生成产物；重新生成须先确认执行版本、输出范围和覆盖保护并取得单独授权。Vue Framework 的翻译及回退行为见上表，其他 HTML 模板或宿主是否消费 `localeKey` 必须分别核实，不能由属性存在推断生效。
+
 ### 7.5 附件与审批意见
 
 #### 7.5.1 `htmlFileAttachment`
