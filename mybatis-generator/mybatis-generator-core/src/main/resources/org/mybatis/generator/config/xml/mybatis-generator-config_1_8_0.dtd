@@ -58,6 +58,7 @@
           7、htmlDisplayOnlyFields 页面文件中只显示的列，多个”,“分隔。将影响context内所有的生成表的默认列表，列表字段范围和页面编辑时的表单
           8、additionalDbTypes 数据库类型包括：mysql,oracle,postgresql,sqlserver,sqlserver2005,dm,highgo,xugu,kingbasees,gbase,gaussdb,uxdb,tidb,polardb,tdsql,mariadb,db2,h2,hsql,sqlite,phoenix,cachedb,informix,cloudscape,sybase
           特别说明：
+          0、rootClassSchemaSynchronizationFailFast 根实体结构同步 DDL 执行失败时是否立即终止后续生成；true 启用 fail-fast，false 或省略时保持 warning 后继续生成。（默认 false：保留原 warning 并继续生成。）
           1、forceUpdateElementList 当forceUpdateScalableElement设置为true可以进一步指定要删除的元素类型，多个”,“分隔
             类型包括：dao,service,controller,modelVo,createVo,excelVo,requestVo,updateVo,viewVo,maps
           2、updateModuleData 参数为true时，生成context（父级）模块标识和生成的数据库对应的模块数据（子集）。

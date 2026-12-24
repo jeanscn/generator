@@ -36,6 +36,11 @@ public class Context extends PropertyHolder {
     @Getter
     private boolean rootClassSchemaSynchronizationEnabled = true;
 
+    /** 根实体结构同步 DDL 失败时是否立即终止后续生成。 */
+    @Setter
+    @Getter
+    private boolean rootClassSchemaSynchronizationFailFast;
+
     @Setter
     @Getter
     private String id;
@@ -433,7 +438,8 @@ public class Context extends PropertyHolder {
                     introspectedTables.addAll(tables);
                     for (AbstractIntrospectedTable table : tables) {
                         if (rootClassSchemaSynchronizationEnabled && !table.getTableConfiguration().isIgnore()) {
-                            ValidateDatabaseTable validateDatabaseTables = new ValidateDatabaseTable(table, connection, warnings);
+                            ValidateDatabaseTable validateDatabaseTables = new ValidateDatabaseTable(table, connection, warnings,
+                                    rootClassSchemaSynchronizationFailFast);
                             validateDatabaseTables.executeUpdate();
                         }
                     }

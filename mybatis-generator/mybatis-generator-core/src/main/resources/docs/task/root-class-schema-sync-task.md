@@ -13,7 +13,7 @@
 
 - Context 的 `rootClassSchemaSynchronizationEnabled` 默认 `true`。表被当前生成范围选中、启用生成语句且未标记 `ignore` 后，数据库元数据内省完成时会调用 `ValidateDatabaseTable.executeUpdate()`；普通 Maven 生成入口不主动关闭该行为。
 - 同步字段来自该表配置的 `rootClass` 类及其父类中带 `@ColumnMeta` 的字段。缺列可生成 `ADD`，元数据不一致可生成 `MODIFY`；标为主键且数据库内省未识别为主键时，生成逻辑还可能将其加入 `ADD PRIMARY KEY`。该路径不生成删除列语句。
-- DDL 通过当前 JDBC Connection 的 `Statement.execute()` 直接执行；成功后更新本次生成使用的内存列元数据。SQL 执行抛出 `SQLException` 时只加入 warning，不向生成调用传播异常，Maven Mojo 将 warning 记录为 WARN 后继续。
+- DDL 通过当前 JDBC Connection 的 `Statement.execute()` 直接执行；成功后更新本次生成使用的内存列元数据。默认情况下 SQL 执行抛出 `SQLException` 时只加入 warning，不向生成调用传播异常，Maven Mojo 将 warning 记录为 WARN 后继续；context 配置 `rootClassSchemaSynchronizationFailFast=true` 后会传播异常并阻止后续生成及文件写盘。
 - `generate(..., false)` 仅禁止生成文件写盘，不提供数据库只读保证。独立离线驱动可通过 `Context.setRootClassSchemaSynchronizationEnabled(false)` 关闭结构同步；该开关没有 XML/DTD 属性。Mojo 的可选 `sqlScript` 是另一条独立脚本执行路径。
 - 既有隔离回归使用记录并拒绝 DDL 的 Statement 验证 SQL 与失败警告，不连接真实数据库；未验证真实数据库的 DDL 兼容性或事务/自动提交行为。
 

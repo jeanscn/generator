@@ -16,7 +16,7 @@
 | generator-core-ISSUE-0005 | 中 | 测试与基线 | 消费方完整输出基线测试存在既有失败（前端产物重复键） | 已定位根因并修复（2026-11-07） | 已处理（测试 key 构造纳入 targetProject 尾部目录） | — | 2026-10-26 | 无（import 登记侧审计的验证旁路发现） |
 | generator-core-ISSUE-0006 | 中 | 测试与基线 | CAS 消费者生成 fixture 的 TIMESTAMP 类型与受管契约不匹配 | 已定位根因并修复（2026-11-07） | 已处理（测试补 customConfig，与真实 Maven 入口一致） | — | 2026-10-28 | Sensitive SC05 隔离生成回归阻塞 |
 | generator-core-ISSUE-0007 | 低 | 测试与基线 | SensitiveGenerationTest 的 FreeMarker include 缺少模板加载器 | 已定位根因并修复（2026-11-07） | 已处理（render 补 ClassTemplateLoader） | — | 2026-10-28 | 无（同批生成器回归中的非主线问题） |
-| generator-core-ISSUE-0008 | 中 | 数据一致性 | 根实体结构同步 DDL 失败仅告警且生成继续 | 已复现 | 待处理（2026-11-07 确认保持登记，不实现 fail-fast） | — | 2026-10-29 | [根实体结构同步检查任务书](task/root-class-schema-sync-task.md) |
+| generator-core-ISSUE-0008 | 中 | 数据一致性 | 根实体结构同步 DDL 失败仅告警且生成继续 | 已复现 | 已实现待验收（可配置 fail-fast，默认继续） | 离线回归待补充 Maven Mojo 验收 | 2026-12-24 | [根实体结构同步检查任务书](task/root-class-schema-sync-task.md) |
 | generator-core-ISSUE-0009 | 中 | 依赖兼容 | `vgosoft-tool:7.0.0-SNAPSHOT` 的 `VArrayUtil.merge` 新增受检异常导致生成器无法全量编译 | 已复现 | 已解决（生成器适配异常契约） | 复核通过 | 2026-11-07 | [审计字段自动填充任务书](task/audit-field-filling-task.md) T08 |
 | generator-core-ISSUE-0010 | 中 | 权限 | `generateController` 缺少按接口简称排除 `@PreAuthorize` 的配置 | 已实现并回归 | 已处理（apiPermissions 白名单） | — | 2026-11-20 | [接口权限白名单任务书](task/api-permission-whitelist-task.md) |
 | generator-core-ISSUE-0011 | 中 | 测试与基线 | 全量测试中既有基线漂移与 Excel 导入夹具失败 | 已定位根因并修复（2026-11-15） | 已处理（基线重录 + 夹具固定快照 + 孤儿 import 生成逻辑修复） | — | 2026-11-15 | VgoTable 查询表单 W2 |
@@ -138,9 +138,9 @@
 - 问题现象与触发条件：当根实体结构同步生成的 DDL 执行失败时，异常不会向生成入口传播；本次内存内省列也不会按失败操作更新，但后续生成仍可使用原内省元数据继续输出。Maven warning 不会单独使 Mojo 失败。
 - 影响与分级依据：中。特定 DDL/权限/方言失败会使数据库结构与生成物契约不一致；通过检查 warning 和复核实际 schema 可规避，未证明发生过真实数据库数据损坏。
 - 与当前任务的关系：结构同步的失败语义已纳入当前任务书及权威/配置说明；受控消费者生成后必须审阅全部结构同步 warning。当前仅获准检查和说明该行为，不改变生成失败契约。
-- 建议后续处理：独立评审是否需要可配置 fail-fast 或失败后阻止生成的策略；若获批，补充异常/输出契约、DDL 拒绝回归及 Maven Mojo 验收。不得仅吞掉 warning 或把未完成结构同步报告为成功。
+- 后续处理：已实现可配置 `rootClassSchemaSynchronizationFailFast`；省略或 `false` 保持原 warning 后继续，`true` 时传播 `SQLException` 并阻止后续文件写盘。需补充 Maven Mojo 退出契约和真实数据库拒绝验收。
 - 责任与关联：`mybatis-generator-core` 结构同步能力维护方；关联[根实体结构同步检查任务书](task/root-class-schema-sync-task.md)。
-- 更新与关闭记录：2026-10-29 首次登记，中/已复现/待处理；本轮不修改代码。2026-11-07 经负责人确认，本次保持登记、不实现可配置 fail-fast 策略（该决策独立于本次台账处理，若需实现另立专项）。
+- 更新与关闭记录：2026-10-29 首次登记，中/已复现/待处理；2026-11-07 曾确认保持登记、不实现；2026-12-24 用户批准本次处理并实现 context 可配置 fail-fast，进入验证阶段。
 
 ### generator-core-ISSUE-0009 vgosoft-tool:7.0.0 的 VArrayUtil.merge 受检异常导致生成器无法全量编译
 

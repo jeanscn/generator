@@ -304,7 +304,7 @@ public class MyBatisGeneratorConfigurationParser {
     private record ExternalPropertiesSource(URL url, String fileName, String description) {
     }
 
-    private void parseContext(Configuration configuration, Node node) {
+    private void parseContext(Configuration configuration, Node node) throws XMLParserException {
 
         Properties attributes = parseAttributes(node);
         String defaultModelType = attributes.getProperty("defaultModelType");
@@ -407,6 +407,15 @@ public class MyBatisGeneratorConfigurationParser {
                     log.warn(getString("Warning.21", childNode.getNodeName(), context.getId()));
                     break;
             }
+        }
+
+        String failFast = context.getProperty(PropertyRegistry.CONTEXT_ROOT_CLASS_SCHEMA_SYNCHRONIZATION_FAIL_FAST);
+        if (stringHasValue(failFast)) {
+            if (!"true".equalsIgnoreCase(failFast) && !"false".equalsIgnoreCase(failFast)) {
+                throw new XMLParserException(PropertyRegistry.CONTEXT_ROOT_CLASS_SCHEMA_SYNCHRONIZATION_FAIL_FAST
+                        + " 属性仅支持 true 或 false，当前值：" + failFast);
+            }
+            context.setRootClassSchemaSynchronizationFailFast(Boolean.parseBoolean(failFast));
         }
     }
 

@@ -46,10 +46,18 @@ public class ValidateDatabaseTable {
 
     private String databaseProductName;
 
+    private final boolean failFast;
+
     public ValidateDatabaseTable(AbstractIntrospectedTable introspectedTable, Connection connection, List<String> warnings) {
+        this(introspectedTable, connection, warnings, false);
+    }
+
+    public ValidateDatabaseTable(AbstractIntrospectedTable introspectedTable, Connection connection, List<String> warnings,
+                                 boolean failFast) {
         this.introspectedTable = introspectedTable;
         this.warnings = warnings;
         this.connection = connection;
+        this.failFast = failFast;
         this.addColumns = new ArrayList<>();
         this.updateColumns = new ArrayList<>();
         try {
@@ -60,7 +68,7 @@ public class ValidateDatabaseTable {
         }
     }
 
-    public void executeUpdate() {
+    public void executeUpdate() throws SQLException {
         checkTable();
         String sql = getSql();
         if (stringHasValue(sql)) {
@@ -71,7 +79,12 @@ public class ValidateDatabaseTable {
                 //成功后更新List<IntrospectedTable>
                 updateTableIntrospectedTables();
             } catch (SQLException e) {
-                warnings.add("更新数据库时发生错误：(" + e.getMessage() + ") " + sql);
+                String message = "更新数据库时发生错误：(" + e.getMessage() + ") " + sql;
+                warnings.add(message);
+                if (failFast) {
+                    throw new SQLException("根实体结构同步 DDL 执行失败，已启用 fail-fast，后续生成已阻止：" + message,
+                            e);
+                }
             }
         }
     }

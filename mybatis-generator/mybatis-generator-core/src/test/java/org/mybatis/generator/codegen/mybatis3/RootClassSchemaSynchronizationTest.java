@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Properties;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class RootClassSchemaSynchronizationTest {
     @Test
@@ -47,12 +48,58 @@ class RootClassSchemaSynchronizationTest {
                 && warning.contains("阻止结构写入"));
     }
 
+    @Test
+    void stopsGenerationBeforeFileGenerationWhenFailFastIsEnabled() throws Exception {
+        assertThatThrownBy(() -> generate(ModifiedNullablePrimaryKeyRoot.class, true))
+                .isInstanceOf(SQLException.class)
+                .hasMessageContaining("已启用 fail-fast")
+                .hasMessageContaining("后续生成已阻止");
+
+        assertThat(SchemaRecordingFactory.statements).hasSize(1);
+    }
+
+    @Test
+    void parserReadsFailFastPropertyValue() throws Exception {
+        String xml = CasConsumerBaselineTest.consumerSnapshotXml();
+        int contextStart = xml.indexOf("<context ");
+        int contextEnd = xml.indexOf('>', contextStart);
+        xml = xml.substring(0, contextEnd + 1)
+                + "\n        <property name=\"rootClassSchemaSynchronizationFailFast\" value=\"true\"/>"
+                + xml.substring(contextEnd + 1);
+
+        var parser = new ConfigurationParser(new ArrayList<>());
+        Configuration configuration = parser.parseConfiguration(new StringReader(xml));
+
+        assertThat(configuration.getContexts().get(0).isRootClassSchemaSynchronizationFailFast()).isTrue();
+    }
+
+    @Test
+    void parserRejectsInvalidFailFastPropertyValue() throws Exception {
+        String xml = CasConsumerBaselineTest.consumerSnapshotXml();
+        int contextStart = xml.indexOf("<context ");
+        int contextEnd = xml.indexOf('>', contextStart);
+        xml = xml.substring(0, contextEnd + 1)
+                + "\n        <property name=\"rootClassSchemaSynchronizationFailFast\" value=\"invalid\"/>"
+                + xml.substring(contextEnd + 1);
+        String finalXml = xml;
+
+        var parser = new ConfigurationParser(new ArrayList<>());
+        assertThatThrownBy(() -> parser.parseConfiguration(new StringReader(finalXml)))
+                .isInstanceOf(org.mybatis.generator.exception.XMLParserException.class)
+                .hasMessageContaining("仅支持 true 或 false");
+    }
+
     private static GenerationResult generate(Class<?> rootClass) throws Exception {
+        return generate(rootClass, false);
+    }
+
+    private static GenerationResult generate(Class<?> rootClass, boolean failFast) throws Exception {
         var parser = new ConfigurationParser(new ArrayList<>());
         Configuration configuration = parser.parseConfiguration(
                 new StringReader(CasConsumerBaselineTest.consumerSnapshotXml()));
         parser.customConfig(configuration);
         var context = configuration.getContexts().get(0);
+        context.setRootClassSchemaSynchronizationFailFast(failFast);
         context.getTableConfigurations().removeIf(table -> !table.getTableName().equals("sensitive_rule_revision"));
         TableConfiguration table = context.getTableConfigurations().get(0);
         table.addProperty(PropertyRegistry.ROOT_CLASS, rootClass.getName());

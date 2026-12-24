@@ -18,6 +18,8 @@ public class PropertyRegistry {
      * recognized by table and java model generator.
      */
     public static final String ROOT_CLASS = "rootClass";
+    /** 根实体结构同步 DDL 失败时是否立即终止生成，true 时启用 fail-fast。 */
+    public static final String CONTEXT_ROOT_CLASS_SCHEMA_SYNCHRONIZATION_FAIL_FAST = "rootClassSchemaSynchronizationFailFast";
     /** 表级受管 CAS 开关，省略时关闭。 */
     public static final String  ROOT_CLASS_TYPE_ARGUMENTS = "rootClassTypeArguments";
     public static final String  ROOT_SUPER_INTERFACE = "superInterface";
