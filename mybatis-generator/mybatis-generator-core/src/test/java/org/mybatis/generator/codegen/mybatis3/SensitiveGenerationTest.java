@@ -217,18 +217,19 @@ class SensitiveGenerationTest {
     void offlineOutputBaseline() throws Exception {
         // 摘要来自本轮重构前完整输出，固定日期配置并仅统一换行；顺序为实体、服务实现和 TS。
         // 实体与 TS 摘要随 query-condition 组合条件（anyWhereCondition 受限条件描述）与 vue3 类型模板升级而更新。
+        // 2026-12-25 经负责人批准按 ISSUE-0013/0025 归因重录：层0 isHideIds→hideIds（75536c11），层1 saveBatch 端点（a1078e77）。
         String[][] expected = {
-                {"62b907620c85f26f6d241048800c46edb59397e53b71aa76e39fe7d09aced9fd",
-                 "a2b6b8f2f0493750c1423825da8bb310ff129045dd6dd1ae167920311bed6bab",
+                {"e7a14aa32cd9f7504e3cc1bc5f705243beb587e920e697c549ef2793de9e2af4",
+                 "b97d83b9f55dd3484c3814ac0b4c6aefd4e4648b393006eaf27340547317f53b",
                  "0477a00c992498b8b2aaf849dba3f064672a4716c922836d807f21fe5a271f76"},
-                {"2c068069c2faa2db34d7e2e52ee4d811bd8eac8a139acb8d16956f5d9b96e16c",
-                 "d1038747e8ce2c3630351a24ea38e9f5cc2888339f22722e97c459764e76d911",
+                {"f800110f8d9541696826e3068c0641628386884e365cb06df7a8a2cc2943a5c8",
+                 "3aa3c2a1b7ee9b27a1d3a54e89e4f1760ffd4ada6cada079a30fcae3b8f255cf",
                  "2e92f4ea524d661056bc47754ae0f513ab012c3204a9a58bb7cdfad985680ad1"},
-                {"2c068069c2faa2db34d7e2e52ee4d811bd8eac8a139acb8d16956f5d9b96e16c",
-                 "d1038747e8ce2c3630351a24ea38e9f5cc2888339f22722e97c459764e76d911",
+                {"f800110f8d9541696826e3068c0641628386884e365cb06df7a8a2cc2943a5c8",
+                 "3aa3c2a1b7ee9b27a1d3a54e89e4f1760ffd4ada6cada079a30fcae3b8f255cf",
                  "2e92f4ea524d661056bc47754ae0f513ab012c3204a9a58bb7cdfad985680ad1"},
-                {"6f7c611fd162cc59eedaf8257cd458990017f6dcb1e357d095ebf124874934c4",
-                 "a2b6b8f2f0493750c1423825da8bb310ff129045dd6dd1ae167920311bed6bab",
+                {"9a22c2305619f237bfa7cb61330cd742924043d210be15c3c8a33c3a438815f6",
+                 "b97d83b9f55dd3484c3814ac0b4c6aefd4e4648b393006eaf27340547317f53b",
                  "994c4d17c94eda72d8382d30e70f91ded8bcb767dc142777f3eec52c331b9ad3"}
         };
         List<String> configurations = List.of(CHECK, "",

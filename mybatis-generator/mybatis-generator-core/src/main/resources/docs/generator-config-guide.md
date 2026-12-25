@@ -179,7 +179,7 @@ YAML 值按文件中的 YAML 标量读取；生成器不会启动 Spring 容器�
 
 ### 生成范围、全量恢复与产物覆盖边界
 
-`onlyTables` 用于单表或少量表的临时调试，不是最终输出清单。局部生成可能覆盖或留下不完整的跨表、共享 SQL/数据脚本；调试完成后，应清空为 `onlyTables=""`，在表级配置未变更且本次任务已授权覆盖的前提下执行全量生成，恢复与完整配置一致的生成产物和数据脚本。`updateModuleData`、`updateMenuData` 及 Mojo 的 `sqlScript` 是独立开关；生成 SQL 文件不等于执行 SQL，未经单独授权不得应用 DDL/DML、权限或菜单脚本。
+`onlyTables` 用于单表或少量表的临时调试，不是最终输出清单。自 ISSUE-0022 修复起，限定生成时 context 级聚合产物（`data-menu-*.sql`、`data-module-*.sql`、`data-permission-root-*.sql`、`data-permission-action-root-*.sql`、`data-wf-proc-type-*.sql`）整体跳过不重写，避免按限定表集合截断未生成表脚本行并漂移菜单/权限排序编号；磁盘既有聚合文件保持不变，命中表的逐表产物（含 `data-permission[-action]-<表名>.sql`）仍正常生成覆盖。调试完成后，应清空为 `onlyTables=""`，在表级配置未变更且本次任务已授权覆盖的前提下执行全量生成，恢复与完整配置一致的生成产物和数据脚本。`updateModuleData`、`updateMenuData` 及 Mojo 的 `sqlScript` 是独立开关；生成 SQL 文件不等于执行 SQL，未经单独授权不得应用 DDL/DML、权限或菜单脚本。
 
 生成前必须确认 Maven Mojo 实际读取的配置文件。若继承的 `pluginManagement` 显式配置了 `configurationFile`，命令行 `-Dmybatis.generator.configurationFile=...` 不一定能替换该值；不能只依据命令参数推断 `onlyTables` 或临时安全配置已经生效。应核对有效插件配置及实际运行日志中的配置路径，日志不得输出或留存明文凭据。
 

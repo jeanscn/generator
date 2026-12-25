@@ -21,19 +21,19 @@
 | generator-core-ISSUE-0010 | 中 | 权限 | `generateController` 缺少按接口简称排除 `@PreAuthorize` 的配置 | 已实现并回归 | 已处理（apiPermissions 白名单） | — | 2026-11-20 | [接口权限白名单任务书](task/api-permission-whitelist-task.md) |
 | generator-core-ISSUE-0011 | 中 | 测试与基线 | 全量测试中既有基线漂移与 Excel 导入夹具失败 | 已定位根因并修复（2026-11-15） | 已处理（基线重录 + 夹具固定快照 + 孤儿 import 生成逻辑修复） | — | 2026-11-15 | VgoTable 查询表单 W2 |
 | generator-core-ISSUE-0012 | 低 | 测试与基线 | `pageNavigatorGeneratesMatchingEditAndDetailAnchorsWithComponentDefaults` 期望 width 220/zIndex 60 与当前默认 150/120 不符 | 已复现 | 已处理（2026-12-02 断言对齐默认 width 180 / zIndex 120） | — | 2026-11-16 | [表单 Markdown 字段支持任务书](task/markdown-form-field-task.md) |
-| generator-core-ISSUE-0013 | 中 | 测试与基线 | Service Impl 输出演进导致 CAS 基线 3 个 Impl 文件与两个哈希基线的服务实现层漂移 | 已复现并归因（合入提交 5c98f5e9 等） | 待处理（需负责人批准重录基线/摘要） | — | 2026-11-20 | [接口权限白名单任务书](task/api-permission-whitelist-task.md) 回归旁路发现 |
-| generator-core-ISSUE-0014 | 低 | 测试与基线 | 消费配置精简重构触发 consumerXml 夹具漂移 | 已复现并归因 | 部分处理（夹具固定快照，遗留基线待 ISSUE-0013 授权重录） | — | 2026-11-20 | 敏感词精简重构回归旁路发现 |
-| generator-core-ISSUE-0015 | 中 | 生成逻辑 | 数据库列无默认值时生成 `this.field = ;` 空初始化表达式 | 已复现 | 待处理 | — | 2026-11-20 | 敏感词精简重构 S03 旁路发现 |
+| generator-core-ISSUE-0013 | 中 | 测试与基线 | Service Impl 输出演进导致 CAS 基线 3 个 Impl 文件与两个哈希基线的服务实现层漂移 | 已复现并经 worktree 逐层核对归因 | 已解决（2026-12-25 负责人批准重录两哈希基线 14 格；CAS zip 3 Impl 随 G02 删除失效） | 待复核 | 2026-11-20 | [接口权限白名单任务书](task/api-permission-whitelist-task.md) 回归旁路发现 |
+| generator-core-ISSUE-0014 | 低 | 测试与基线 | 消费配置精简重构触发 consumerXml 夹具漂移 | 已复现并归因 | 已处理（夹具固定快照；遗留基线随 ISSUE-0013 于 2026-12-25 批准重录） | — | 2026-11-20 | 敏感词精简重构回归旁路发现 |
+| generator-core-ISSUE-0015 | 中 | 生成逻辑 | 数据库列无默认值时生成 `this.field = ;` 空初始化表达式 | 已复现并修复 | 已解决（addInitialization 跳过空/空白默认值 + 定向测试） | 待复核 | 2026-11-20 | 敏感词精简重构 S03 旁路发现 |
 | generator-core-ISSUE-0016 | 低 | 命名一致性 | RequestVo 字段命名 `isHideIds` 与 JSON 属性名不一致 | 已定位根因并修复（2026-11-22） | 已处理（字段改 hideIds + 新增 is 前缀布尔校验器） | — | 2026-11-22 | 隐藏列表任务联调发现 |
-| generator-core-ISSUE-0017 | 中 | 生成逻辑 | `enumList` 校验规则误取 `pattern` 配置值 | 源码已定位 | 待处理 | — | 2026-11-24 | 验证器配置生成完善任务（61e4f977） |
-| generator-core-ISSUE-0018 | 低 | 生成逻辑 | `ValidatorPlugin.addDecimalMax` 空实现死方法 | 已定位 | 待处理 | — | 2026-11-24 | 验证器配置生成完善任务（61e4f977） |
+| generator-core-ISSUE-0017 | 中 | 生成逻辑 | `enumList` 校验规则误取 `pattern` 配置值 | 已修复 | 已解决（getPattern→getEnumList + 定向测试） | 待复核 | 2026-11-24 | 验证器配置生成完善任务（61e4f977） |
+| generator-core-ISSUE-0018 | 低 | 生成逻辑 | `ValidatorPlugin.addDecimalMax` 空实现死方法 | 已定位 | 已解决（删除死方法，DecimalMin/Max 已由 addConfiguredValidate 覆盖） | 待复核 | 2026-11-24 | 验证器配置生成完善任务（61e4f977） |
 | generator-core-ISSUE-0019 | 低 | 测试与基线 | `VueUiConventionAuditTest` 的 pageNavigator 默认值断言与源码漂移 | 已复现并定位根因 | 已处理（2026-12-02 默认宽度统一 180，断言对齐 `width: 180`/`zIndex: 120`） | — | 2026-11-26 | [Markdown 编辑器默认上传任务书](task/markdown-editor-default-upload-task.md)；与 ISSUE-0012 同源 |
 | generator-core-ISSUE-0020 | 中 | 数据一致性 | 条件删除事件预读集合与实际删除集合的并发一致性待确认 | 源码已定位 | 已解决 | 待复核 | 2026-11-27 | [主子表动态关系任务书 W04](D:\vscode\tmri-ui4\docs\task\master-detail-dynamic-relation-task.md) |
 | generator-core-ISSUE-0021 | 低 | 测试与基线 | 全量测试中 SaveBatch 白名单断言与无版本逻辑删除布局校验既有失败 | 已复现并定位根因 | 已解决（测试断言与夹具对齐现行契约，生成逻辑无缺陷） | 待复核 | 2026-11-30 | [页面导航器生成任务书 §6](task/page-navigator-generation-task.md) |
-| generator-core-ISSUE-0022 | 低 | 数据一致性 | `onlyTables` 限定生成会截断模块聚合初始化 SQL 并改写权限排序 | 已复现 | 待处理 | — | 2026-11-30 | [vgosoft-flowable 外出授权任务书 T15](D:\java\idea_projs0\trunk\vgosoft-basic\vgosoft-flowable\src\main\resources\docs\task\delegate-authorization-implementation-task.md)；2026-12-02 tmri-serv 复现 |
+| generator-core-ISSUE-0022 | 低 | 数据一致性 | `onlyTables` 限定生成会截断模块聚合初始化 SQL 并改写权限排序 | 已复现并修复 | 已解决（限定生成时 context 级聚合产物整体跳过不重写） | 待复核 | 2026-11-30 | [vgosoft-flowable 外出授权任务书 T15](D:\java\idea_projs0\trunk\vgosoft-basic\vgosoft-flowable\src\main\resources\docs\task\delegate-authorization-implementation-task.md)；2026-12-02 tmri-serv 复现 |
 | generator-core-ISSUE-0023 | 中 | 生成逻辑 | 两阶段导入预览管线硬编码 DefaultReadListener，业务转换无法复用解析期监听器 | 已复现 | 已处理（监听器工厂钩子 + 共享解析 + 结构化错误契约落地，2026-12-01） | — | 2026-11-30 | [内嵌子表导入接入缓存提交任务书](D:\vscode\tmri-ui4\docs\task\inner-list-import-cache-task.md) |
 | generator-core-ISSUE-0024 | 中 | 生成逻辑 | 定向生成时 ViewVo 组合查询 remark 跨表串值 | 历史已复现；本次全表生成未复现 | 不处理（本次关闭，后续再发现时重新评估） | — | 2026-12-02 | [tmri-serv 审批单项目选择锁定任务书](D:\java\idea_projs10\tmri_v4\tmri-serv\src\main\resources\docs\task\approval-project-select-lock-task.md) |
-| generator-core-ISSUE-0025 | 中 | 测试与基线 | `SensitiveGenerationTest.offlineOutputBaseline` 场景0实体层摘要与基线漂移（既有） | 已复现 | 待处理 | — | 2026-12-01 | 关联 ISSUE-0013（同类基线待授权重录） |
+| generator-core-ISSUE-0025 | 中 | 测试与基线 | `SensitiveGenerationTest.offlineOutputBaseline` 场景0实体层摘要与基线漂移（既有） | 已复现并经 worktree 核对归因 | 已解决（与 ISSUE-0013 同步经负责人批准重录） | 待复核 | 2026-12-01 | 关联 ISSUE-0013（同类基线待授权重录） |
 | generator-core-ISSUE-0026 | 低 | 测试与基线 | `ImportScopeAuditTest` 审计 `IGenSensitiveWord.java` 存在未引用 import `VgoFesodSheet`（既有） | 已复现并修复 | 已解决（签名工厂移除无使用的外部类 import） | 待复核 | 2026-12-02 | E01 多值字段查询任务全量回归旁路发现；与 ISSUE-0013 同类输出演进漂移 |
 | generator-core-ISSUE-0027 | 低 | 生成逻辑 | `htmlButton` 的 `localeKey` 属性生成至前端视图配置但 tmri-ui4 无消费方 | 已修复并回归 | 已解决 | 待复核 | 2026-12-08 | [帮助手册三层结构任务书](D:\java\idea_projs0\trunk\vgosoft-basic\vgosoft-bizcore\src\main\resources\docs\task\manual-structure-task.md) M06 旁路发现 |
 | generator-core-ISSUE-0028 | 中 | 生成逻辑 | 开启版本检查时生成的 Service 包含非法右花括号 | 已修复并回归 | 待复核 | — | 2026-12-24 | [文件发布人任务书](D:\java\idea_projs7\project-vgosoft\vgosoft-application\src\main\resources\docs\task\file-publish-user-task.md) G02 旁路发现；2026-12-24 修正无参花括号行并增加 JavaParser 回归 |
@@ -90,7 +90,7 @@
 - 与当前任务的关系：本轮不重开 revision 问题；跨消费者交付证据作为独立后续项，不通过重录历史基线掩盖 generator-core-ISSUE-0001。
 - 建议后续处理：由 application/root 模块维护方提供可复用的隔离 Controller 测试配置或完整测试依赖（H2、RoleServiceAdapter、IWorkflowProcessorResolver 等运行期 Bean 均明确本地化），再执行两组生成 Controller 测试；不得加载真实远程配置。要严格归因停用特性本身，还需从停用功能改动前的 1.8 源码构建 core，并与当前 1.8 对同一配置/DDL 再生成比较。不得触发目标库结构同步、菜单/权限更新或直接覆盖工作副本。
 - 责任与关联：生成器维护方与 application/root 消费模块维护方；版本提交及基线来源由仓库负责人确认。
-- 更新与关闭记录：2026-10-26 首次登记，中/源码已定位/待处理；2026-10-27 补齐 application 有效版本、core 1.7→1.8 同输入输出比较、主/测试编译和 52 项 Service 测试。Controller 测试 22 项因缺失 root 上下文 bean 未通过，ISSUE 保持部分完成、未关闭。2026-11-07 确认属跨仓库问题：缺失 `RoleServiceAdapter`、`IWorkflowProcessorResolver` 等运行期 Bean 需 application/root 模块维护方提供可复用隔离测试配置，超出生成器仓库范围，本次仅登记不处理。
+- 更新与关闭记录：2026-10-26 首次登记，中/源码已定位/待处理；2026-10-27 补齐 application 有效版本、core 1.7→1.8 同输入输出比较、主/测试编译和 52 项 Service 测试。Controller 测试 22 项因缺失 root 上下文 bean 未通过，ISSUE 保持部分完成、未关闭。2026-11-07 确认属跨仓库问题：缺失 `RoleServiceAdapter`、`IWorkflowProcessorResolver` 等运行期 Bean 需 application/root 模块维护方提供可复用隔离测试配置，超出生成器仓库范围，本次仅登记不处理。2026-12-25 复核（积压问题处理批次）：project-vgosoft 仍未提供 `RoleServiceAdapter`、`IWorkflowProcessorResolver` 本地化运行期 Bean 与隔离测试配置，跨仓库阻塞维持原判，本仓继续仅登记不处理。
 
 ### generator-core-ISSUE-0004 锁查询离线输出基线漂移（Excel 限额拒绝已修复）
 
@@ -202,7 +202,7 @@
 - 与当前任务的关系：本任务在 `CasWriteGenerationTest.parse` 注入 `apiPermissions=all` 保持 CAS 夹具的历史全量权限输出语义，并按批准的权限显示名方案对齐了基线 zip 中两个 `data-permission-*.sql` 条目；剩余 3 个 Impl 差异与上述两个哈希用例失败均属本项漂移。`retainsAllDisabledOutputsAndLimitsOptInDiff` 与本任务相关用例全部通过。
 - 建议后续处理：独立核对三个 Impl 差异是否全部为 `5c98f5e9` 与 example 子包迁移/文件头演进的合法输出；确认后按批准范围重录 `consumer-current-v1-parser-baseline.zip` 对应 3 个条目及两个哈希基线的 Service Impl 层摘要，不回退生成逻辑掩盖。
 - 责任与关联：`mybatis-generator-core` 测试维护方；与 generator-core-ISSUE-0001（消费配置漂移）不同源，与 generator-core-ISSUE-0004（锁查询基线历史漂移）同测试。
-- 更新与关闭记录：2026-11-20 首次登记，中/已复现并归因/待处理；本轮只登记，不修改基线与断言。2026-11-24 复核（权限树表级模块层任务定向回归）：`SensitiveGenerationTest.offlineOutputBaseline` 失败点前移至场景 0 层 0（实体层，期望 `62b90762` 实得 `e7a14aa3`），经 stash A/B 对照确认与本任务改动无关，属上游提交引入的既有漂移继续扩大；重录仍需负责人授权，本轮只登记。
+- 更新与关闭记录：2026-11-20 首次登记，中/已复现并归因/待处理；本轮只登记，不修改基线与断言。2026-11-24 复核（权限树表级模块层任务定向回归）：`SensitiveGenerationTest.offlineOutputBaseline` 失败点前移至场景 0 层 0（实体层，期望 `62b90762` 实得 `e7a14aa3`），经 stash A/B 对照确认与本任务改动无关，属上游提交引入的既有漂移继续扩大；重录仍需负责人授权，本轮只登记。2026-12-25 处理并关闭：git worktree 双锚点核对——`SelectForUpdateGenerationTest` 锚点 a440c26f（11-07）worktree 复跑 15 格摘要与期望数组逐位一致，`SensitiveGenerationTest` 锚点 90cab882（11-20）抽查一致；逐层 diff 清单：`SelectForUpdate` 层0/层3/层4 无变化，层1 仅 +saveBatch 签名、层2 +saveBatch 方法体及 import + `VgoException(code,msg)`→`VgoException(msg,e).setCode(code)`（归因 a1078e77 save-batch 端点、5c98f5e9 异常原因链），`Sensitive` 层2 TS 无变化，层0 单行 `isHideIds`→`hideIds`（75536c11），层1 纯新增 saveBatch 及 import（a1078e77）；无不明差异。经负责人批准按 HEAD 实际输出重录两哈希基线共 14 格（SelectForUpdate 6、Sensitive 8），两测试 39 项通过。`CasWriteGenerationTest`（含 `consumer-current-v1-parser-baseline.zip` 3 个 Impl 差异）已随 90cab882 G02 删除，该部分失效无需重录。
 
 ### generator-core-ISSUE-0014 消费配置精简重构触发 consumerXml 夹具漂移
 
@@ -210,7 +210,7 @@
 - 位置与证据：`DisabledServiceEntryGenerationTest.configuration` 与 `managedMigrationConfiguration` 通过 `CasConsumerBaselineTest.consumerXml` 读取实时消费配置，依赖已被精简基线删除的 `sensitive_rule_revision` 表；`StringIndexOutOfBounds` 由 `indexOf` 返回 -1 触发。
 - 处理（已修复）：按 generator-core-ISSUE-0012 关闭先例将两处固定到已提交快照 `consumerSnapshotXml`，57+1 项全部通过；`VueUiConventionAuditTest` 保留 `consumerXml` 实时审计语义不动（其唯一失败 `pageNavigatorGeneratesMatchingEditAndDetailAnchorsWithComponentDefaults` 为干净树遗留，已见 width/zIndex 条目）。
 - 遗留未决：`SelectForUpdateGenerationTest.offlineOutputBaseline`、`CasWriteGenerationTest.retainsCompleteVersionedRawBaseline` 在干净树上同样失败，属 generator-core-ISSUE-0013 已登记的既有基线漂移，重录需负责人授权；后者属 G02 删除范围。
-- 更新与关闭记录：2026-11-20 首次登记并同日修复夹具漂移部分，低/已修复。
+- 更新与关闭记录：2026-11-20 首次登记并同日修复夹具漂移部分，低/已修复。2026-12-25 遗留项随 ISSUE-0013 经负责人批准重录两哈希基线而终结，`CasWriteGenerationTest` 相关引用已随 G02 删除失效。
 
 ### generator-core-ISSUE-0015 数据库列无默认值时生成 `this.field = ;` 空初始化表达式
 
@@ -220,7 +220,7 @@
 - 影响与分级依据：中。生成产物含非法 Java 表达式，下游模块编译直接失败；当前已通过将消费 schema 与 `@ColumnMeta` 规范对齐（`sort_ INT NULL COMMENT '排序'`）消除触发条件，但生成逻辑缺陷仍在，其他无默认列可再触发。
 - 建议后续处理：`addInitialization` 在 `defaultValue` 为空/空白时应跳过生成赋值语句（或回退 Java 初始化值），并补一条无默认值列的定向测试。
 - 责任与关联：`mybatis-generator-core` 生成逻辑维护方；与敏感词精简重构 S03 相关联但不阻塞（已绕过）。
-- 更新与关闭记录：2026-11-20 首次登记，中/已复现/待处理；本轮只登记，不改生成逻辑。
+- 更新与关闭记录：2026-11-20 首次登记，中/已复现/待处理；本轮只登记，不改生成逻辑。2026-12-25 处理并关闭：`AbstractJavaGenerator.addInitialization` 在 `defaultValue` 为空/空白（`VStringUtil.stringHasValue` 判空）时跳过生成赋值语句，不再输出 `this.field = ;` 或 `this.field = ""`；`AuditFieldInitGenerationTest.fixture()` 支持追加列并新增空串/纯空白默认值两用例，类内 4 项通过。
 
 ### generator-core-ISSUE-0016 RequestVo 字段命名 `isHideIds` 与 JSON 属性名不一致
 
@@ -242,7 +242,7 @@
 - 与当前任务的关系：与本轮 validator 属性扩展无关，属既有缺陷；本轮只登记，不改该分支取值（改动需负责人确认是否与历史产物兼容）。
 - 建议后续处理：将 `getPattern()` 更正为 `getEnumList()`，并核对既有生成产物中 enumList 规则的实际输出后决定是否回归重录。
 - 责任与关联：`mybatis-generator-core` 生成逻辑维护方；关联 validator 规则生成链路。
-- 更新与关闭记录：2026-11 首次登记，中/源码已定位/待处理；本轮只登记，不改生成逻辑。
+- 更新与关闭记录：2026-11 首次登记，中/源码已定位/待处理；本轮只登记，不改生成逻辑。2026-12-25 处理并关闭：`VueFormItemRuleDesc.java:269` ENUM 分支 `enumListConfigs.get(0).getPattern()` 更正为 `getEnumList()`；`VueFormItemRuleDescTest` 新增 enumList 取值与 pattern 不透传两断言，类内 15 项通过。既有生成产物若曾错误透传 pattern，下次全量再生成时随之纠正。
 
 ### generator-core-ISSUE-0018 ValidatorPlugin.addDecimalMax 空实现死方法
 
@@ -251,7 +251,7 @@
 - 影响与分级依据：低。死代码不影响生成行为，仅增加阅读噪声。
 - 建议后续处理：删除该空方法，或按本轮 `DecimalMin/DecimalMax` 接入模式补全实现；删除前确认无反射/插件调用方。
 - 责任与关联：`mybatis-generator-core` 生成逻辑维护方。
-- 更新与关闭记录：2026-11 首次登记，低/已定位/待处理；本轮只登记，不删除。
+- 更新与关闭记录：2026-11 首次登记，低/已定位/待处理；本轮只登记，不删除。2026-12-25 处理并关闭：确认无任何调用方后删除 `ValidatorPlugin.addDecimalMax` 私有空方法（min/max→`@DecimalMin`/`@DecimalMax` 已在 `addConfiguredValidate` L400-417 实现，无功能缺口）；编译通过。
 
 ### generator-core-ISSUE-0019 VueUiConventionAuditTest 的 pageNavigator 默认值断言与源码漂移
 
@@ -295,7 +295,7 @@
 - 与当前任务的关系：非主线问题，本轮已在消费仓恢复相关文件，未修改生成器。
 - 建议后续处理：限定生成时聚合产物跳过或按表片段合并，排序沿用全量口径；或在文档中注明限定生成后需恢复聚合文件。
 - 责任与关联：`mybatis-generator-core` 初始化 SQL 生成维护方，负责人待指定。
-- 更新与关闭记录：2026-11-30 首次登记，低 / 已复现 / 待处理；未修改。2026-12-02 tmri-serv 以 `onlyTables`（9 张审批表）+ `updateModuleData/updateMenuData=false` 定向生成复现同类漂移：各表 `data-permission[-action]-*.sql` 仍被重写为新结构，且 tmri-ui4 对应 Vue 视图的 `permissionKey` 随之改变，与已部署权限数据可能不一致；已在消费仓 `svn revert` 恢复，状态不变。
+- 更新与关闭记录：2026-11-30 首次登记，低 / 已复现 / 待处理；未修改。2026-12-02 tmri-serv 以 `onlyTables`（9 张审批表）+ `updateModuleData/updateMenuData=false` 定向生成复现同类漂移：各表 `data-permission[-action]-*.sql` 仍被重写为新结构，且 tmri-ui4 对应 Vue 视图的 `permissionKey` 随之改变，与已部署权限数据可能不一致；已在消费仓 `svn revert` 恢复，状态不变。2026-12-25 处理并关闭：经负责人确认采用"限定生成跳过聚合产物"方案——`GenerateAdditionalFilesPlugin.contextGenerateAdditionalFiles()` 在 `context.getOnlyTablesGenerate()` 非空时直接返回空集，`data-menu-*.sql`/`data-module-*.sql`/`data-permission-root-*.sql`/`data-permission-action-root-*.sql`/`data-wf-proc-type-*.sql` 不再按限定表集合截断重写，磁盘既有聚合文件保持不变；命中表的逐表产物照常生成。`generator-config-guide.md` §生成范围已同步注明该行为。`MenuMirrorPermissionDataTest.aggregateFilesAreSkippedUnderOnlyTablesLimitedGeneration` 定向用例通过（全量产出、限定为空），类内 8 项通过。注意：tmri-serv 复现记录中逐表 `data-permission[-action]-<表名>.sql` 重写与 permissionKey 变化属逐表产物行为，不在本次聚合产物修复范围内，仍按原有逐表覆盖语义执行。
 
 ### generator-core-ISSUE-0023 两阶段导入预览管线硬编码 DefaultReadListener，业务转换无法复用解析期监听器
 
@@ -328,7 +328,7 @@
 - 与当前任务的关系：非主线，本轮只登记，未修改测试或基线。
 - 建议后续处理：按 ISSUE-0011 既有流程核对实体层输出逐文件差异（重点核对 2026-11-15 之后合入的特性是否进入敏感夹具输出），经负责人批准后重录 `offlineOutputBaseline` 摘要，并与 ISSUE-0013 的重录一并安排。
 - 责任与关联：`mybatis-generator-core` 测试维护方，负责人待指定；关联 ISSUE-0013（服务实现层基线重录授权）。
-- 更新与关闭记录：2026-12-01 首次登记，中 / 已复现 / 待处理；未修改。2026-12-02 补充（多值字段查询 E01 复核 R2）：E01 改变了几乎全部表的 Example/Controller/Mapper 输出（token 族成员、`parseFilter` 接线、`BoundCondition` 迁至 `com.vgosoft.core.util`），该输出变化同样计入 `SensitiveGenerationTest`/`SelectForUpdateGenerationTest` 的 `offlineOutputBaseline` 漂移；与 ISSUE-0013 一并重录时须作为预期变更逐项评审，不得以“HEAD 同现失败”视为无影响。见 [E01 任务书](task/multi-value-column-query-generation-task.md)。 2026-12-05 补充（敏感词 contentType 按组件推断修复）：暂时还原本次 3 个 main 源文件为 HEAD 后复跑仍同样失败（场景 0，层 0），确认与本次改动无关；本次改动不影响该基线场景（夹具无页面配置，推断结果仍为 PLAIN_TEXT）。
+- 更新与关闭记录：2026-12-01 首次登记，中 / 已复现 / 待处理；未修改。2026-12-02 补充（多值字段查询 E01 复核 R2）：E01 改变了几乎全部表的 Example/Controller/Mapper 输出（token 族成员、`parseFilter` 接线、`BoundCondition` 迁至 `com.vgosoft.core.util`），该输出变化同样计入 `SensitiveGenerationTest`/`SelectForUpdateGenerationTest` 的 `offlineOutputBaseline` 漂移；与 ISSUE-0013 一并重录时须作为预期变更逐项评审，不得以“HEAD 同现失败”视为无影响。见 [E01 任务书](task/multi-value-column-query-generation-task.md)。 2026-12-05 补充（敏感词 contentType 按组件推断修复）：暂时还原本次 3 个 main 源文件为 HEAD 后复跑仍同样失败（场景 0，层 0），确认与本次改动无关；本次改动不影响该基线场景（夹具无页面配置，推断结果仍为 PLAIN_TEXT）。2026-12-25 处理并关闭：git worktree 锚点 90cab882 核对证实层0 实体差异仅为 `private boolean isHideIds`→`hideIds`（75536c11 禁止 is 前缀布尔字段，11-22）、层1 为纯新增 saveBatch 方法体（a1078e77，11-23），层2 TS 无变化；无不明差异（E01 的 Example/Controller/Mapper 演进未触及本基线三层输出）。与 ISSUE-0013 同步经负责人批准按 HEAD 实际输出重录 8 格摘要，`SensitiveGenerationTest` 22 项通过。
 
 ### generator-core-ISSUE-0026 `ImportScopeAuditTest` 审计 `IGenSensitiveWord.java` 存在未引用 import `VgoFesodSheet`（既有）
 

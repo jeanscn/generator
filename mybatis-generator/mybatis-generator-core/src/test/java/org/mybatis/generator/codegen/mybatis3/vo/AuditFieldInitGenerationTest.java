@@ -83,6 +83,34 @@ class AuditFieldInitGenerationTest {
         assertThat(rendered).contains("this.applyDate = \"2026-01-01\";");
     }
 
+    /** 空串/纯空白默认值的列不生成初始化赋值（generator-core-ISSUE-0015：INT 空默认值曾输出 `this.sort = ;`）。 */
+    @Test
+    void emptyDefaultValueColumnsSkipInitialization() throws Exception {
+        IntrospectedColumn intColumn = column("sort_", "sort", null);
+        intColumn.setFullyQualifiedJavaType(FullyQualifiedJavaType.getIntInstance());
+        intColumn.setJdbcType(java.sql.Types.INTEGER);
+        intColumn.setJdbcTypeName("INT");
+        intColumn.setDefaultValue("");
+        IntrospectedColumn charColumn = column("empty_default", "emptyDefault", null);
+        charColumn.setDefaultValue("");
+        IntrospectedColumn blankColumn = column("blank_default", "blankDefault", null);
+        blankColumn.setDefaultValue("   ");
+        var table = fixture(intColumn, charColumn, blankColumn);
+        var callback = new ProgressCallback() { };
+        var warnings = new ArrayList<String>();
+        TopLevelClass entity = generateEntity(table, callback, warnings);
+        Interface mappings = new Interface("sample.pojo.maps.ArticleMappings");
+        mappings.setVisibility(org.mybatis.generator.api.dom.java.JavaVisibility.PUBLIC);
+        TopLevelClass createVo = new VoCreateGenerator(table, "src", callback, warnings, mappings).generate();
+
+        for (TopLevelClass generatedType : List.of(entity, createVo)) {
+            String rendered = format(generatedType);
+            assertThat(rendered).doesNotContain("this.sort =", "this.emptyDefault =", "this.blankDefault =");
+            // 正常字面量默认值不受影响
+            assertThat(rendered).contains("this.applyDate = \"2026-01-01\";");
+        }
+    }
+
     /** ColumnMetaDesc 只对命中 DbFiledDefaultValueEnum 的列输出规范化 defaultValue（去单引号）。 */
     @Test
     void columnMetaDescEmitsNormalizedDefaultValue() {
@@ -124,7 +152,7 @@ class AuditFieldInitGenerationTest {
     }
 
     /** 构造离线内省替身，覆盖 A 类、A' 主键、B 约定默认与普通字段，rootClass 沿用配置中的 AbstractEntity。 */
-    private IntrospectedTableMyBatis3Impl fixture() throws Exception {
+    private IntrospectedTableMyBatis3Impl fixture(IntrospectedColumn... extraColumns) throws Exception {
         String xml;
         try (var stream = getClass().getResourceAsStream("/dict-prefetch-generator.xml")) {
             assertThat(stream).as("离线生成配置资源").isNotNull();
@@ -166,6 +194,9 @@ class AuditFieldInitGenerationTest {
         table.addColumn(column("apply_date", "applyDate", "2026-01-01"));
         // 普通字段
         table.addColumn(column("name_", "name", ""));
+        for (IntrospectedColumn extraColumn : extraColumns) {
+            table.addColumn(extraColumn);
+        }
         table.addPrimaryKeyColumn("id_");
         table.initialize();
         table.setRules(new FlatModelRules(table));

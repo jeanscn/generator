@@ -157,7 +157,7 @@ public abstract class AbstractJavaGenerator extends AbstractGenerator {
                     && (columnEnum.auditRole() == AuditRole.A || columnEnum.auditRole() == AuditRole.A_PRIME)) {
                 return;
             }
-            if (defaultValue != null && !SymbolConstants.NULL.equalsIgnoreCase(defaultValue)) {
+            if (VStringUtil.stringHasValue(defaultValue) && !SymbolConstants.NULL.equalsIgnoreCase(defaultValue)) {
                 if (!defaultFields.contains(c.getJavaProperty())) {
                     columnNames.add(c.getActualColumnName());
                 }

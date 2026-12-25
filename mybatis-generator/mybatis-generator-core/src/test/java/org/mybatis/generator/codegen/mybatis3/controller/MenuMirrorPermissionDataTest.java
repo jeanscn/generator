@@ -8,6 +8,7 @@ import org.mybatis.generator.config.HtmlButtonGeneratorConfiguration;
 import org.mybatis.generator.custom.db.DatabaseDDLDialects;
 import org.mybatis.generator.internal.util.Mb3GenUtil;
 import org.mybatis.generator.offline.ManagedRelationOfflineRegenerator;
+import org.mybatis.generator.plugins.GenerateAdditionalFilesPlugin;
 
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -195,6 +196,25 @@ class MenuMirrorPermissionDataTest {
         assertThat(new SqlDataPermissionActionScriptGenerator(table, DatabaseDDLDialects.MYSQL).getSqlScript())
                 .contains("INSERT INTO sys_permission_action")
                 .contains("'" + MENU_ID + "'");
+    }
+
+    @Test
+    void aggregateFilesAreSkippedUnderOnlyTablesLimitedGeneration() {
+        IntrospectedTableMyBatis3Impl table = fixture();
+        // 产生 context 级聚合行（根节点归入 permission-root 集合）
+        Map<String, String> levels = new LinkedHashMap<>();
+        levels.put("main", "采购模块");
+        levels.put("tmrimainbudgetimpl", "年度预算主数据");
+        Mb3GenUtil.setPermissionSqlData(table, levels, null);
+        assertThat(table.getContext().getPermissionRootDataScriptLines()).isNotEmpty();
+
+        GenerateAdditionalFilesPlugin plugin = new GenerateAdditionalFilesPlugin();
+        plugin.setContext(table.getContext());
+        // 全量生成：聚合产物正常产出
+        assertThat(plugin.contextGenerateAdditionalFiles()).isNotEmpty();
+        // 限定生成（onlyTables 非空）：聚合产物整体跳过，避免截断未生成表脚本行与排序漂移
+        table.getContext().setOnlyTablesGenerate(List.of("tmri_main_budget"));
+        assertThat(plugin.contextGenerateAdditionalFiles()).isEmpty();
     }
 
     private static IntrospectedTableMyBatis3Impl fixture() {

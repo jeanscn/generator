@@ -170,6 +170,37 @@ class VueFormItemRuleDescTest {
         assertThat(annotation).contains("required = true").doesNotContain("type =");
     }
 
+    /**
+     * enumList 规则取配置的 enumList 值（generator-core-ISSUE-0017：曾误取 pattern 值）。
+     */
+    @Test
+    void shouldEmitConfiguredEnumListValue() {
+        HtmlElementDescriptor descriptor = descriptor("select");
+        HtmlValidatorElementConfiguration config = new HtmlValidatorElementConfiguration();
+        config.setEnumList("OPEN,CLOSED");
+        descriptor.getHtmlValidatorElementConfigurations().add(config);
+
+        String annotation = new VueFormItemRuleDesc(ValidatorRuleTypeEnum.ENUM, 1, stringColumn(), descriptor, null).toAnnotation();
+
+        assertThat(annotation).contains("enumList = \"OPEN,CLOSED\"");
+    }
+
+    /**
+     * enumList 与 pattern 同时配置时 enumList 规则仍取 enumList，不透传 pattern 文本。
+     */
+    @Test
+    void shouldNotLeakPatternIntoEnumList() {
+        HtmlElementDescriptor descriptor = descriptor("input");
+        HtmlValidatorElementConfiguration config = new HtmlValidatorElementConfiguration();
+        config.setEnumList("A,B");
+        config.setPattern("^\\d+$");
+        descriptor.getHtmlValidatorElementConfigurations().add(config);
+
+        String annotation = new VueFormItemRuleDesc(ValidatorRuleTypeEnum.ENUM, 1, stringColumn(), descriptor, null).toAnnotation();
+
+        assertThat(annotation).contains("enumList = \"A,B\"").doesNotContain("\\\\d");
+    }
+
     private String typeRule(IntrospectedColumn column, HtmlElementDescriptor descriptor) {
         return new VueFormItemRuleDesc(ValidatorRuleTypeEnum.TYPE, 1, column, descriptor, null).toAnnotation();
     }

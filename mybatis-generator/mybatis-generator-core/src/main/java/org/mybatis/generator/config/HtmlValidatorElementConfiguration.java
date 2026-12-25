@@ -4,6 +4,9 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+/**
+ * @author cen_c
+ */
 @Getter
 @Setter
 @NoArgsConstructor

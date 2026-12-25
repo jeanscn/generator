@@ -266,7 +266,7 @@ public class VueFormItemRuleDesc extends AbstractAnnotation {
             case ENUM:
                 List<HtmlValidatorElementConfiguration> enumListConfigs = getValidatorElementConfiguration(validatorConfig, config -> config.getEnumList() != null);
                 if (!enumListConfigs.isEmpty()) {
-                    this.setEnumList(enumListConfigs.get(0).getPattern());
+                    this.setEnumList(enumListConfigs.get(0).getEnumList());
                     if (VStringUtil.stringHasValue(enumListConfigs.get(0).getMessage())) {
                         setMessageProps(enumListConfigs.get(0).getMessage(), enumListConfigs.get(0).getEnumList());
                     } else {

@@ -33,6 +33,12 @@ public class GenerateAdditionalFilesPlugin extends PluginAdapter {
     @Override
     public List<GeneratedFile> contextGenerateAdditionalFiles() {
         List<GeneratedFile> answer = new ArrayList<>();
+        // 限定生成（context onlyTables 非空）时聚合脚本仍按全量集合整体重写，
+        // 会截断未生成表的脚本行并漂移菜单/权限排序编号；此时跳过全部聚合产物，
+        // 保留磁盘既有文件，逐表产物不受影响。
+        if (!context.getOnlyTablesGenerate().isEmpty()) {
+            return answer;
+        }
         DatabaseDDLDialects currentDialect = resolveContextDialect();
 
         //menu data
