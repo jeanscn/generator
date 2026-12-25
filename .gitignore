@@ -3,6 +3,9 @@
 /core/mybatis-generator-systests-domtests/target/
 /core/mybatis-generator-systests-mybatis3/target/
 /core/mybatis-generator-core/target/
+.idea/
+.vscode/
+.eclipse/
 demo-mybatisplus/src/main/java/com/vgosoft/demomybatisplus/config/SwaggerGenerate.java
 demo-mybatisplus/src/main/java/com/vgosoft/demomybatisplus/DemoMybatisplusApplication.java
 demo-mybatisplus/src/main/resources/application.yml
