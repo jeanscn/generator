@@ -1,0 +1,329 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE generatorConfiguration
+        PUBLIC "-//mybatis.org//DTD MyBatis Generator Configuration 1.0//EN"
+        "mybatis-generator-config_1_8_0.dtd">
+<generatorConfiguration>
+    <!--    <properties path="D:\java\.vgosoft\generator\generator-local.properties"/>-->
+    <!--
+        敏感词模块生成配置；依据 docs\vgosoft-sensitive-design-overview.md 第 5、6 节（精简基线）。
+        使用说明见 docs\vgosoft-sensitive-generator-config-guide.md。
+        本机 Maven class realm 已核实 plugin/core 为 1.8.0-SNAPSHOT，内置 DTD 与源码文件一致；
+        DTD 内部版本注释为 1.6.0.240327001，不以文件名或注释单独推断兼容性。
+        升级生成器时须同步更新 DOCTYPE 和说明文档，并确认目标版本实际加载的 DTD。
+        本文件只定义生成输入，不表示检测运行时或管理事务已经实现。
+        密码由本机准备步骤从宿主 application-local-mysql.yml 的 spring.datasource.password
+        安全提取到受当前用户 ACL 保护的 target 临时 properties 文件；不得在本文件中保存明文密码。
+        该临时文件必须在生成结束后删除，具体准备/清理步骤见配置向导。
+    -->
+    <!-- 驱动位置沿用现有业务模块；执行前确认本机文件存在，路径变化时按本机 Maven 仓库调整。 -->
+    <!--
+        模块标识决定路由及前端目录；候选父菜单由宿主提供，在线存在性和完整路径待 W11 核验。
+        不自动更新数据库中的模块/菜单数据；人工扩展前须移除对应强制覆盖类型。
+        正式配置保持 onlyTables 为空；每次运行须按批准范围临时限定并在结束后恢复，不把空值当成完整白名单。
+    -->
+    <context id="SensitiveTables"
+             appKeyword="sensitive"
+             moduleKeyword="sensitive"
+             moduleName="敏感词管理"
+             parentMenuId="1777340268517920770"
+             jdkVersion="17"
+             integrateMybatisPlus="false"
+             integrateSpringSecurity="true"
+             forceUpdateScalableElement="true"
+             vueEndProjectPath="target/sc03-consumer-current-v2/web"
+             onlyTables=""
+             updateModuleData="true"
+             updateMenuData="true">
+        <property name="forceUpdateElementList" value="vo,modelVo,createVo,excelVo,requestVo,updateVo,viewVo,maps"/>
+        <property name="rootModuleName" value="vgosoft-root"/>
+        <property name="springBootApplicationClass" value="com.vgosoft.vgosoftroot.VgosoftRootApplication"/>
+        <!-- 当前连接为 MySQL；仅声明已落地的 mysql，不推定 DM/PostgreSQL 已完成验收。 -->
+        <property name="additionalDbTypes" value="dm,mysql,PostgreSQL"/>
+        <!-- UI 隐藏不是写入授权；操作者及租户仍须由服务端绑定。 -->
+        <property name="htmlHiddenFields"
+                  value="id,deleteFlag,version,created,modified,createdId,modifiedId,tenantId,owner"/>
+
+        <!--
+            driverClass、connectionURL、userId 与 vgosoft-root 的 application-local-mysql.yml 一致。
+            XML 中 &amp; 解码后为 JDBC URL 的 &；数据库为 nddc_v2，不是其他模块旧配置的 ${spring.datasource.mysqldb}。
+            外部属性未提供时不得执行生成；生成器不会自动读取 Spring YAML 或环境变量。
+            useInformationSchema 用于内省表/字段中文注释。
+        -->
+        <connectionFactory type="org.mybatis.generator.codegen.mybatis3.CasConsumerBaselineTest$MetadataFactoryV2"/>
+        <javaTypeResolver/>
+        <!-- 从 vgosoft-sensitive 模块目录执行，避免把相对输出路径落到根工程。 -->
+        <javaModelGenerator targetPackage="com.vgosoft.sensitive.entity" targetProject="target/sc03-consumer-current-v2"/>
+        <sqlMapGenerator targetPackage="mappers" targetProject="target/sc03-consumer-current-v2"/>
+        <javaClientGenerator targetPackage="com.vgosoft.sensitive.dao" targetProject="target/sc03-consumer-current-v2" type="XMLMAPPER"/>
+
+        <reusableElements>
+
+        </reusableElements>
+
+        <!--
+            分类：非树形，继承排序/乐观锁父类；state_ 由实体显式生成。
+            物理删除（isLogicalDelete=false）；乐观锁由基类 @Version + MP 更新承担（设计 §7.1、§8.6）。
+            删除分类前由扩展服务检查词条引用。
+        -->
+        <table ignore="false" tableName="sensitive_category" domainObjectName="SensitiveCategory" alias="sc"
+               isModules="true" enableDropTables="false" cleanAllGeneratedElements="false">
+            <property name="rootClass" value="com.vgosoft.core.entity.abs.AbstractPersistenceLockSortableEntity"/>
+            <generateModel generate="true" noMetaAnnotation="false" enableChildren="false"/>
+            <generateSqlMap generate="true"/>
+            <generateDao generate="true"/>
+            <generateService generate="true" noServiceAnnotation="false" generateUnitTest="false">
+                <property name="isLogicalDelete" value="false"/>
+            </generateService>
+            <generateController generate="true" noSwaggerAnnotation="false" generateUnitTest="false">
+                <property name="apiPermissions" value="create,createBatch,update,updateBatch,delete,deleteBatch"/>
+                <property name="enableSysLogAnnotation" value="true"/>
+                <generateOptions nameColumn="name_"/>
+            </generateController>
+            <!-- 父菜单来源和权限部署待宿主核验；仅为本切片生成两表管理页面。 -->
+            <generateHtml generate="true" type="editable" viewPath="sensitive_category"
+                          overWriteHtmlFile="false" overWriteJsFile="false">
+                <layout popSize="default" size="default">
+                    <groupContainer elementKey="main-form-info" type="border" columnNum="1"
+                                    includeElements="code_,name_,notes_,sort_,state_"/>
+                </layout>
+            </generateHtml>
+            <!-- 已有人工 DDL 含必建索引与 CHECK，禁止生成 schema 覆盖它。 -->
+            <generateSqlSchema generate="false"/>
+            <generateVo generate="true">
+                <modelVo generate="true"/>
+                <!-- 创建/更新白名单；更新须携带父类 id/version 以参与乐观锁。 -->
+                <createVo generate="true" includeColumns="code_,name_,notes_,sort_,state_"
+                          requiredColumns="code_,name_" genIsSelective="false"/>
+                <updateVo generate="true" includeColumns="id_,version_,code_,name_,notes_,sort_,state_"
+                          requiredColumns="id_,version_" genIsSelective="false"/>
+                <viewVo generate="true" title="分类管理"
+                        toolbar="CREATE" enablePreview="false"
+                        indexColumn="CHECKBOX"
+                        actionColumn="ROW_EDIT,ROW_DELETE"
+                        queryColumns="code_,name_,condition-state_"
+                        fuzzyColumns="code_,name_,notes_"
+                        filterColumns="code_,name_,sort_,state_"
+                        defaultDisplayFields="code,name,stateText,sort,created" enablePager="true"
+                        defaultSort="sort_ asc,id_ asc">
+                    <queryColumn column="code_" remark="分类编码" queryMode="EqualTo"/>
+                    <queryColumn column="name_" remark="分类名称" queryMode="EqualTo"/>
+                    <queryColumn key="condition-state_" queryType="condition" tagType="select"  remark="状态">
+                        <conditionOption value="all" remark="全部" clear="true"/>
+                        <conditionOption value="1" remark="启用">
+                            <conditionTerm column="state_" operator="EqualTo" value="1" valueType="number"/>
+                        </conditionOption>
+                        <conditionOption value="0" remark="禁用">
+                            <conditionTerm column="state_" operator="EqualTo" value="0" valueType="number"/>
+                        </conditionOption>
+                    </queryColumn>
+                    <!-- 列宽规则：日期时间固定宽度，核心业务字段指定最小宽度。 -->
+                    <fieldOverrides fields="created" width="180" minWidth="180"/>
+                    <fieldOverrides fields="name" minWidth="160"/>
+                </viewVo>
+                <excelVo generate="false"/>
+                <requestVo generate="true" includePageParam="true"/>
+            </generateVo>
+            <generateCachePo generate="true" valueColumn="name_"/>
+            <columnOverride column="code_" maxLength="64"/>
+            <columnOverride column="name_" maxLength="128"/>
+            <columnOverride column="notes_" maxLength="1000"/>
+        </table>
+
+        <!--
+            词条：词面精确唯一（word_ VARCHAR(256) utf8mb4_bin）。
+            category_id 为可空分类，不增加父子树或级联写入。
+            strategy_ 为 NULL 时继承全局，否则仅允许 BLOCK/CONFIRM/REPLACE/WARN。
+            词库自身不标记敏感检测字段，避免管理词条时递归检测。
+            物理删除（isLogicalDelete=false）。
+        -->
+        <table ignore="false" tableName="sensitive_word" domainObjectName="SensitiveWord" alias="sw"
+               isModules="true" enableDropTables="false" cleanAllGeneratedElements="false">
+            <property name="rootClass" value="com.vgosoft.core.entity.abs.AbstractPersistenceLockEntity"/>
+            <generateModel generate="true" noMetaAnnotation="false" enableChildren="false"/>
+            <generateSqlMap generate="true"/>
+            <generateDao generate="true"/>
+            <generateService generate="true" noServiceAnnotation="false" generateUnitTest="false">
+                <property name="isLogicalDelete" value="false"/>
+            </generateService>
+            <generateController generate="true" noSwaggerAnnotation="false" generateUnitTest="false">
+                <property name="apiPermissions" value="create,createBatch,update,updateBatch,delete,deleteBatch,import"/>
+                <property name="enableSysLogAnnotation" value="true"/>
+            </generateController>
+            <generateHtml generate="true" type="editable" viewPath="sensitive_word"
+                          overWriteHtmlFile="false" overWriteJsFile="false">
+                <layout popSize="default" size="default">
+                    <groupContainer elementKey="main-form-info" type="border" columnNum="1"
+                                    includeElements="word_,category_id,strategy_,state_,notes_"/>
+                </layout>
+                <!-- 对齐当前生成 Controller 的分类选项路由；运行权限与响应仍须在 W11 联调验收。 -->
+                <htmlElementDescriptor column="category_id" tagType="select" dataSource="Dict"
+                                       beanName="sensitiveCategoryImpl" remoteApiParse="true"
+                                       dataUrl="/sensitive/sensitive-category-impl/option/name"/>
+                <htmlElementDescriptor column="strategy_" tagType="dropdownlist" dataSource="DictEnum"
+                                       enumClassFullName="com.vgosoft.core.constant.enums.app.SensitiveWordStrategyEnum"
+                                       tips="留空表示继承全局策略；选择阻断、确认后放行、替换后保存或告警放行策略。"/>
+            </generateHtml>
+            <generateSqlSchema generate="false"/>
+            <generateVo generate="true">
+                <modelVo generate="true"/>
+                <createVo generate="true" includeColumns="word_,category_id,strategy_,state_,notes_"
+                          requiredColumns="word_" genIsSelective="false"/>
+                <updateVo generate="true" includeColumns="id_,version_,word_,category_id,strategy_,state_,notes_"
+                          requiredColumns="id_,version_" genIsSelective="false"/>
+                <viewVo generate="true" title="词元管理"
+                        toolbar="CREATE,EXPORT,WF_IMPORT" enablePreview="false"
+                        indexColumn="CHECKBOX"
+                        actionColumn="ROW_EDIT,ROW_DELETE"
+                        queryColumns="word_,category_id,strategy_,condition-state_"
+                        fuzzyColumns="word_,notes_"
+                        filterColumns="word_,category_id,strategy_,state_"
+                        defaultDisplayFields="word,categoryText,strategyText,stateText,created" enablePager="true"
+                        defaultSort="created_ desc,id_ asc">
+                    <queryColumn column="word_" remark="敏感词" queryMode="EqualTo"/>
+                    <queryColumn column="category_id" remark="分类" tagType="select" queryMode="EqualTo"
+                                 dataUrl="/sensitive/sensitive-category-impl/option/name"/>
+                    <queryColumn column="strategy_" remark="处理策略" queryMode="EqualTo"/>
+                    <queryColumn key="condition-state_" queryType="condition" tagType="select"  remark="状态">
+                        <conditionOption value="all" remark="全部" clear="true"/>
+                        <conditionOption value="1" remark="启用">
+                            <conditionTerm column="state_" operator="EqualTo" value="1" valueType="number"/>
+                        </conditionOption>
+                        <conditionOption value="0" remark="禁用">
+                            <conditionTerm column="state_" operator="EqualTo" value="0" valueType="number"/>
+                        </conditionOption>
+                    </queryColumn>
+                    <fieldOverrides fields="created" width="180" minWidth="180"/>
+                    <fieldOverrides fields="word" minWidth="200"/>
+                </viewVo>
+                <!-- 沿用框架两阶段导入组件，只映射词条业务字段。 -->
+                <excelVo generate="true" includeFields="word,categoryId,strategy,state,notes"/>
+                <excelImport generate="true"
+                             importIncludeColumns="word_,category_id,strategy_,state_,notes_"
+                             maxInputBytes="31457280"
+                             maxExpandedBytes="62914560"
+                             maxEntryBytes="31457280"
+                             maxZipEntries="256"
+                             maxRows="100"
+                             maxErrorMessages="100"/>
+                <requestVo generate="true" includePageParam="true"/>
+            </generateVo>
+            <columnOverride column="word_" maxLength="256"/>
+            <columnOverride column="notes_" maxLength="1000"/>
+        </table>
+
+        <!--
+            以下两张审计表只追加不修改：关闭更新与删除类生成；不生成 createVo/updateVo，
+            Controller 因此只产出 list、get 及默认视图端点（收敛任务书 B2，替代手写审计查询）。
+            写入仍由 DefaultSensitiveAuditWriter 调用生成 Mapper 的 insert。
+            租户隔离交由框架租户拦截器，宿主验收时核实。
+        -->
+        <!-- 审计主表：清理由批准任务执行。 -->
+        <table ignore="false" tableName="sensitive_hit_log" domainObjectName="SensitiveHitLog" alias="shl"
+               isModules="true" enableUpdateByPrimaryKey="false" enableUpdateByExample="false"
+               enableUpdateBatch="false" enableInsertOrUpdate="false"
+               enableDeleteByPrimaryKey="false" enableDeleteByExample="false"
+               enableDropTables="false" cleanAllGeneratedElements="false">
+            <property name="rootClass" value="com.vgosoft.core.entity.abs.AbstractEntity"/>
+            <generateModel generate="true" noMetaAnnotation="false" enableChildren="false"/>
+            <generateSqlMap generate="true"/>
+            <generateDao generate="true"/>
+            <generateService generate="true" noServiceAnnotation="false" generateUnitTest="false"/>
+            <generateController generate="true" noSwaggerAnnotation="false" generateUnitTest="false">
+                <property name="apiPermissions" value="list,get"/>
+            </generateController>
+            <!--
+                只读审计页：editable 是 Vue3 列表页的生成前提；无 createVo/updateVo 与写端点，列表仅提供行查看。
+                详情内嵌命中明细列表，按 logId 调用明细 list（明细 viewVo 的 innerListView 提供列配置）。
+            -->
+            <generateHtml generate="true" type="editable" viewPath="sensitive_hit_log"
+                          overWriteHtmlFile="false" overWriteJsFile="false">
+                <layout popSize="large" size="default">
+                    <groupContainer elementKey="main-form-info" type="border" columnNum="2"
+                                    includeElements="operation_key_,entity_type_,entity_id_,record_count_,decision_,hit_count_,confirmed_,replaced_,details_truncated_"/>
+                    <groupContainer elementKey="layout-hit-details" type="border" noBorder="true"
+                                    includeElements="sensitive_hit_log_detail_list"/>
+                </layout>
+                <htmlElementInnerList elementKey="sensitive_hit_log_detail_list" listKey="hit-detail-list"
+                                      moduleKeyword="sensitive" label="命中明细" showTitle="true"
+                                      sourceBeanName="sensitiveHitLogDetailImpl" relationField="logId" tagId="detail"
+                                      dataUrl="sensitive/sensitive-hit-log-detail-impl"
+                                      sourceListViewClass="com.vgosoft.sensitive.pojo.vo.SensitiveHitLogDetailViewVo"
+                                      editMode="none" enableEdit="false" enablePager="true"/>
+            </generateHtml>
+            <generateSqlSchema generate="false"/>
+            <generateVo generate="true">
+                <modelVo generate="true"/>
+                <viewVo generate="true" title="检测记录"
+                        actionColumn="ROW_VIEW"
+                        queryColumns="entity_type_,entity_id_,operation_key_,decision_,created_id,condition-created_"
+                        fuzzyColumns="entity_type_,operation_key_"
+                        filterColumns="entity_type_,entity_id_,operation_key_,decision_,created_id,record_count_,confirmed_,replaced_,hit_count_,details_truncated_"
+                        defaultDisplayFields="created,entityType,operationKey,decisionText,hitCount,createdText"
+                        enablePager="true"
+                        defaultSort="created_ desc,id_ desc">
+                    <!-- 列表显示规则：操作人显示用户名称，决策显示中文名称。 -->
+                    <overridePropertyValue sourceColumn="created_id" annotationType="Dict" beanName="orgUserImpl" remark="操作人"/>
+                    <overridePropertyValue sourceColumn="decision_" annotationType="DictEnum"
+                                           enumClassFullName="com.vgosoft.sensitive.matcher.SensitiveDecision" remark="检测决策"/>
+                    <queryColumn column="entity_type_" remark="实体类型" queryMode="EqualTo"/>
+                    <queryColumn column="entity_id_" remark="业务记录" queryMode="EqualTo"/>
+                    <queryColumn column="operation_key_" remark="操作标识" queryMode="EqualTo"/>
+                    <queryColumn column="decision_" remark="检测决策" queryMode="EqualTo"/>
+                    <queryColumn column="created_id" remark="操作人" queryMode="EqualTo"/>
+                    <queryColumn queryType="condition" key="condition-created_" remark="检测时间">
+                        <conditionParam name="createdFrom" remark="开始时间" fieldType="datetime" required="false"/>
+                        <conditionParam name="createdTo" remark="结束时间" fieldType="datetime" required="false"/>
+                        <conditionTerm column="created_" operator="GreaterThanOrEqualTo" param="createdFrom"/>
+                        <conditionTerm column="created_" operator="LessThanOrEqualTo" param="createdTo"/>
+                    </queryColumn>
+                    <fieldOverrides fields="created" width="180" minWidth="180"/>
+                    <fieldOverrides fields="entityType" minWidth="160"/>
+                    <fieldOverrides fields="operationKey" minWidth="200"/>
+                </viewVo>
+                <requestVo generate="true" includePageParam="true"/>
+            </generateVo>
+        </table>
+        <!-- 审计明细：UTF-16 区间为左闭右开；详情页按 log_id_ 调用明细 list。 -->
+        <table ignore="false" tableName="sensitive_hit_log_detail" domainObjectName="SensitiveHitLogDetail" alias="shld"
+               isModules="false" enableUpdateByPrimaryKey="false" enableUpdateByExample="false"
+               enableUpdateBatch="false"
+               enableDeleteByPrimaryKey="false" enableDeleteByExample="false"
+               enableDropTables="false" cleanAllGeneratedElements="false">
+            <property name="rootClass" value="com.vgosoft.core.entity.abs.AbstractEntity"/>
+            <generateModel generate="true" noMetaAnnotation="false" enableChildren="false"/>
+            <generateSqlMap generate="true"/>
+            <generateDao generate="true"/>
+            <generateService generate="true" noServiceAnnotation="false" generateUnitTest="false"/>
+            <generateController generate="true" noSwaggerAnnotation="false" generateUnitTest="false">
+                <property name="apiPermissions" value="list"/>
+            </generateController>
+            <generateHtml generate="false"/>
+            <generateSqlSchema generate="false"/>
+            <generateVo generate="true">
+                <modelVo generate="true"/>
+                <viewVo generate="true" title="敏感词命中明细"
+                        queryColumns="log_id_"
+                        fuzzyColumns="field_label_,word_"
+                        filterColumns="log_id_,batch_index_,field_path_,field_label_,word_id_,word_,strategy_"
+                        defaultDisplayFields="detailSeq,batchIndex,fieldLabel,word,strategyText,startOffset,endOffset"
+                        enablePager="true"
+                        defaultSort="detail_seq_ asc">
+                    <overridePropertyValue sourceColumn="strategy_" annotationType="DictEnum"
+                                           enumClassFullName="com.vgosoft.core.constant.enums.app.SensitiveWordStrategyEnum" remark="处理策略"/>
+                    <!-- 内嵌列表无日期类字段，核心字段指定最小宽度。 -->
+                    <innerListView listKey="hit-detail-list" title="命中明细"
+                                   defaultDisplayFields="detailSeq,batchIndex,fieldLabel,word,strategyText,startOffset,endOffset"
+                                   enablePager="true" defaultToolbar="NONE" actionColumn="" showActionColumn="false"
+                                   size="md" indexColumn="ROW_INDEX" defaultSort="detail_seq_ asc">
+                        <listColumnDescriptor field="fieldLabel" minWidth="160"/>
+                        <listColumnDescriptor field="word" minWidth="200"/>
+                    </innerListView>
+                    <queryColumn column="log_id_" remark="审计记录" queryMode="EqualTo"/>
+                </viewVo>
+                <excelVo generate="true"  includeFields="detailSeq,batchIndex,fieldLabel,word,strategy,startOffset,endOffset"/>
+                <excelImport generate="false"/>
+                <requestVo generate="true" includePageParam="true"/>
+            </generateVo>
+        </table>
+    </context>
+</generatorConfiguration>

@@ -1719,7 +1719,7 @@
             31、showRowNumber 是否显示序号列，true显示，false不显示。缺省值true
             32、editFormIn 编辑表单打开方式，inner-内嵌，dialog-弹窗，drawer-抽屉，默认inner
             33、detailFormIn 详情表单打开方式，inner-内嵌，dialog-弹窗，drawer-抽屉，默认inner
-            34、enablePreview 是否允许列表使用行数据预览模式，true/false，默认 false
+            34、enablePreview 是否允许列表使用行数据预览模式，true/false，默认 true
             property配置：无
             说明：
             1、defaultFilterExpr 为数据库sql表达式。注意要使用单个等号“=”。

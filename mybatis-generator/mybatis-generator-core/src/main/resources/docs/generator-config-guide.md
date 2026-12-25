@@ -737,7 +737,7 @@ for (Class<?> type = entityClass; type != null && type != Object.class; type = t
 | `defaultFilterExpr` | 默认过滤表达式 | 属于生成器/后端查询表达式，不是可信客户端权限条件；核验别名、列名、占位符及方言 |
 | `parentMenuId`、`viewMenuIcon`、`viewMenuElIcon`、`enableShortcut` | 默认视图菜单元数据 | 菜单只在完整菜单生成条件满足时追加；父节点必须已存在并纳入初始化链路 |
 | `editFormIn`、`detailFormIn` | 编辑和详情的打开方式元数据 | 按 DTD 的 `inner` / `dialog` / `drawer` 配置，并与宿主组件支持方式一致 |
-| `enablePreview` | 是否允许列表使用行数据预览模式 | 取值 `true`/`false`，缺省 `false`；适用 vue3：经 `@ViewTableMeta` 传递，仅注解来源视图生效；开启后需重新生成该模块的 ViewVo 与 Detail，未开启的模块继续使用弹窗查看 |
+| `enablePreview` | 是否允许列表使用行数据预览模式 | 取值 `true`/`false`，缺省 `true`；适用 vue3：经 `@ViewTableMeta` 传递，仅注解来源视图生效；关闭后需重新生成该模块的 ViewVo 与 Detail，未关闭的模块继续使用行数据预览 |
 
 `queryColumns`、`fuzzyColumns`、`filterColumns` 是三个互相独立的字段集合，分别对应列表页的「精确/复合查询」「模糊检索」「过滤」三种输入，缺一不可、不能互相替代：
 

@@ -34,9 +34,9 @@ class VoViewEnablePreviewParserTest {
     }
 
     @Test
-    void shouldDefaultEnablePreviewToFalse() throws Exception {
+    void shouldDefaultEnablePreviewToTrue() throws Exception {
         assertThat(parseViewVo("<viewVo generate=\"true\"/>").isEnablePreview())
-                .isFalse();
+                .isTrue();
     }
 
     private VoViewGeneratorConfiguration parseViewVo(String viewVoXml) throws Exception {

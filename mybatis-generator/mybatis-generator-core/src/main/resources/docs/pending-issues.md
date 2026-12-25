@@ -25,6 +25,9 @@
 | generator-core-ISSUE-0014 | 低 | 测试与基线 | 消费配置精简重构触发 consumerXml 夹具漂移 | 已复现并归因 | 部分处理（夹具固定快照，遗留基线待 ISSUE-0013 授权重录） | — | 2026-11-20 | 敏感词精简重构回归旁路发现 |
 | generator-core-ISSUE-0015 | 中 | 生成逻辑 | 数据库列无默认值时生成 `this.field = ;` 空初始化表达式 | 已复现 | 待处理 | — | 2026-11-20 | 敏感词精简重构 S03 旁路发现 |
 | generator-core-ISSUE-0016 | 低 | 命名一致性 | RequestVo 字段命名 `isHideIds` 与 JSON 属性名不一致 | 已定位根因并修复（2026-11-22） | 已处理（字段改 hideIds + 新增 is 前缀布尔校验器） | — | 2026-11-22 | 隐藏列表任务联调发现 |
+| generator-core-ISSUE-0017 | 中 | 生成逻辑 | `enumList` 校验规则误取 `pattern` 配置值 | 源码已定位 | 待处理 | — | 2026-11-24 | 验证器配置生成完善任务（61e4f977） |
+| generator-core-ISSUE-0018 | 低 | 生成逻辑 | `ValidatorPlugin.addDecimalMax` 空实现死方法 | 已定位 | 待处理 | — | 2026-11-24 | 验证器配置生成完善任务（61e4f977） |
+| generator-core-ISSUE-0019 | 低 | 测试与基线 | `VueUiConventionAuditTest` 的 pageNavigator 默认值断言与源码漂移 | 已复现并定位根因 | 已处理（2026-12-02 默认宽度统一 180，断言对齐 `width: 180`/`zIndex: 120`） | — | 2026-11-26 | [Markdown 编辑器默认上传任务书](task/markdown-editor-default-upload-task.md)；与 ISSUE-0012 同源 |
 | generator-core-ISSUE-0020 | 中 | 数据一致性 | 条件删除事件预读集合与实际删除集合的并发一致性待确认 | 源码已定位 | 已解决 | 待复核 | 2026-11-27 | [主子表动态关系任务书 W04](D:\vscode\tmri-ui4\docs\task\master-detail-dynamic-relation-task.md) |
 | generator-core-ISSUE-0021 | 低 | 测试与基线 | 全量测试中 SaveBatch 白名单断言与无版本逻辑删除布局校验既有失败 | 已复现并定位根因 | 已解决（测试断言与夹具对齐现行契约，生成逻辑无缺陷） | 待复核 | 2026-11-30 | [页面导航器生成任务书 §6](task/page-navigator-generation-task.md) |
 | generator-core-ISSUE-0022 | 低 | 数据一致性 | `onlyTables` 限定生成会截断模块聚合初始化 SQL 并改写权限排序 | 已复现 | 待处理 | — | 2026-11-30 | [vgosoft-flowable 外出授权任务书 T15](D:\java\idea_projs0\trunk\vgosoft-basic\vgosoft-flowable\src\main\resources\docs\task\delegate-authorization-implementation-task.md)；2026-12-02 tmri-serv 复现 |
@@ -34,8 +37,8 @@
 | generator-core-ISSUE-0026 | 低 | 测试与基线 | `ImportScopeAuditTest` 审计 `IGenSensitiveWord.java` 存在未引用 import `VgoFesodSheet`（既有） | 已复现并修复 | 已解决（签名工厂移除无使用的外部类 import） | 待复核 | 2026-12-02 | E01 多值字段查询任务全量回归旁路发现；与 ISSUE-0013 同类输出演进漂移 |
 | generator-core-ISSUE-0027 | 低 | 生成逻辑 | `htmlButton` 的 `localeKey` 属性生成至前端视图配置但 tmri-ui4 无消费方 | 已修复并回归 | 已解决 | 待复核 | 2026-12-08 | [帮助手册三层结构任务书](D:\java\idea_projs0\trunk\vgosoft-basic\vgosoft-bizcore\src\main\resources\docs\task\manual-structure-task.md) M06 旁路发现 |
 | generator-core-ISSUE-0028 | 中 | 生成逻辑 | 开启版本检查时生成的 Service 包含非法右花括号 | 已修复并回归 | 待复核 | — | 2026-12-24 | [文件发布人任务书](D:\java\idea_projs7\project-vgosoft\vgosoft-application\src\main\resources\docs\task\file-publish-user-task.md) G02 旁路发现；2026-12-24 修正无参花括号行并增加 JavaParser 回归 |
-| generator-core-ISSUE-0029 | 中 | 测试与基线 | `enablePreview` 两项断言失败：`VoViewEnablePreviewParserTest.shouldDefaultEnablePreviewToFalse`、`ViewMetaAnnotationPluginTest.enablePreviewUnsetOrFalseOmitsAnnotationItem`（317cf996 引入） | 已复现 | 待处理 | — | 2026-12-25 | 无 |
-| generator-core-ISSUE-0030 | 中 | 契约 | 消费仓 vgosoft-sensitive `sensitive_hit_log_detail` 不一致配置命中新增快速失败校验，`consumerXml()` 类测试在消费侧修复前将持续失败 | 源码已定位 | 已迁移 | — | 2026-12-25 | 主记录 project-vgosoft `sensitive-ISSUE-0010` |
+| generator-core-ISSUE-0029 | 中 | 测试与基线 | `enablePreview` 两项断言失败：`VoViewEnablePreviewParserTest.shouldDefaultEnablePreviewToFalse`、`ViewMetaAnnotationPluginTest.enablePreviewUnsetOrFalseOmitsAnnotationItem`（317cf996 引入） | 已复现 | 已解决（断言与文档对齐 ca81f97c 默认 true 设计决策） | 待复核 | 2026-12-25 | 无 |
+| generator-core-ISSUE-0030 | 中 | 测试与基线 | `consumerXml()` live 路径受 `consumer-current-v1` 快照 DDL 滞后阻塞，`sensitive_hit_log` 布局引用的 4 列不在快照元数据中 | 已复现 | 已解决（新增 consumer-current-v2 快照，`VueUiConventionAuditTest` 恢复 live 审计） | 待复核 | 2026-12-25 | 原触发问题已迁移并随 project-vgosoft `sensitive-ISSUE-0010` 解决 |
 
 ## 2. 问题详情
 
@@ -358,15 +361,15 @@
 - 与当前任务的关系：非主线，本任务只登记，未修改解析/插件代码或断言。
 - 建议后续处理：对照 317cf996 中 `enablePreview` 默认语义的设计意图确认应以实现还是断言为准——若默认应为 false 则修正解析默认；若默认 true 属设计变更则更新两项断言。处理时可顺带核实 DTD 注释与 `generator-config-guide.md` 对默认值的描述一致性。
 - 责任与关联：`mybatis-generator-core` viewVo 预览特性维护方，负责人待指定；关联提交 317cf996。
-- 更新与关闭记录：2026-12-25 首次登记，中 / 已复现 / 待处理；未修改。
+- 更新与关闭记录：2026-12-25 首次登记，中 / 已复现 / 待处理；未修改。2026-12-25 处理并关闭：确认 `ca81f97c 修改enablePreview默认值为true`（317cf996 特性作者于 2026-12-04 提交）为将缺省值改为 true 的明确设计决策，`VoViewGeneratorConfiguration` Javadoc 亦同步改为「缺省 true」；据此以断言侧为准修正——`VoViewEnablePreviewParserTest` 缺省用例改为 `shouldDefaultEnablePreviewToTrue` 断言 true，`ViewMetaAnnotationPluginTest` 改为缺省输出 `enablePreview = true`、显式 false 省略注解项；同步把 `mybatis-generator-config_1_8_0.dtd` 第 34 项注释、`generator-config-guide.md` 表行、`generatorConfiguration.md` 默认值列由 false 改为 true。运行时 `@ViewTableMeta.enablePreview` 注解缺省仍为 false，插件显式输出 `enablePreview = true` 使缺省开启经注解项落地，与既有产物中大量 `enablePreview = true` 一致。两测试类 7 项全部通过；同日 core 全量 823 项复跑仅余 `SelectForUpdateGenerationTest`（层 1，ISSUE-0013 既有漂移前移）与 `SensitiveGenerationTest`（层 0，ISSUE-0025 既有漂移）2 项已登记失败，5 项跳过。
 
-### generator-core-ISSUE-0030 消费仓 vgosoft-sensitive `sensitive_hit_log_detail` 不一致配置命中新增快速失败校验，`consumerXml()` 类测试在消费侧修复前将持续失败
+### generator-core-ISSUE-0030 `consumerXml()` live 路径受 `consumer-current-v1` 快照 DDL 滞后阻塞，`sensitive_hit_log` 布局引用的 4 列不在快照元数据中
 
-- 发现来源：2026-12-25 `enableInsertOrUpdate`/`excelVo` 不一致快速失败任务的 core 全量回归，`VueUiConventionAuditTest` 全部 14 项用例（12 错误 + 2 失败）统一报 `InvalidConfiguration: excelVo requires enableInsertOrUpdate != "false" for table sensitive_hit_log_detail`。
-- 位置与证据：`CasConsumerBaselineTest.consumerXml()` 读取 `D:\java\idea_projs7\project-vgosoft\vgosoft-sensitive\src\main\resources\generatorConfig.xml` 真实配置，其中 `sensitive_hit_log_detail`（约 :294-334）为 `enableInsertOrUpdate="false"` + `excelVo generate="true"` + `excelImport generate="false"`；该组合经本次新校验快速失败属预期行为，且已核实消费仓在库生成产物 `AbstractSensitiveHitLogDetailController.java:268` 确调用不存在的 `insertOrUpdate`，为真实缺陷而非误报。
-- 问题现象与触发条件：任何经 `consumerXml()` 跑完整消费配置的测试在消费侧修正配置前都会失败；测试资源快照 `sc03/consumer-current-v1/generatorConfig.xml` 中该表 `generateVo="false"` 不触发校验。
-- 影响与分级依据：中。新校验按设计拦截真实破损配置；本侧影响仅限 `consumerXml()` 消费方（当前仅 `VueUiConventionAuditTest`）。
-- 与当前任务的关系：消费侧根因修复（改配置+重新生成）属跨仓业务决策，主记录已登记至 project-vgosoft；本侧按 ISSUE-0001 既定的快照版本化模式，将 `VueUiConventionAuditTest` 全部 `consumerXml()` 调用切换为 `consumerSnapshotXml()`（18 处），切换后 17 项用例全部通过。
-- 建议后续处理：待 `sensitive-ISSUE-0010` 处理完成、消费仓修正配置并重新生成后，评估 `VueUiConventionAuditTest` 是否需回到 `consumerXml()` 以保持对 live 配置的审计覆盖；届时同步刷新 `consumer-current-v1` 快照以纳入消费侧修正。
-- 责任与关联：`mybatis-generator-core` 消费基线测试维护方，负责人待指定；主记录 `D:\java\idea_projs7\project-vgosoft\vgosoft-sensitive\src\main\resources\docs\pending-issues.md` sensitive-ISSUE-0010；关联 ISSUE-0001（快照版本化模式）。
-- 更新与关闭记录：2026-12-25 首次登记，中 / 源码已定位 / 已迁移（主记录在 project-vgosoft）；本侧测试锚定调整已随主线改动完成。
+- 发现来源：2026-12-25 `enableInsertOrUpdate`/`excelVo` 不一致快速失败任务的 core 全量回归，`VueUiConventionAuditTest` 工作副本当时含未提交改动（`consumerXml()` 读真实消费配置），14 项用例统一报 `InvalidConfiguration: excelVo requires enableInsertOrUpdate != "false" for table sensitive_hit_log_detail`；该未提交改动已随核实还原，HEAD 版本即为 `consumerSnapshotXml()`。
+- 位置与证据：`CasConsumerBaselineTest.consumerXml()` 读取 `D:\java\idea_projs7\project-vgosoft\vgosoft-sensitive\src\main\resources\generatorConfig.xml` 真实配置并以内置 `MetadataFactory`（解析 `consumer-current-v1` 快照 DDL）离线内省。2026-12-25 消费侧按 sensitive-ISSUE-0010 方案 (a) 修复并重新生成后复跑 live 路径，原 `InvalidConfiguration` 消除，但 `sensitive_hit_log` 的 `generateHtml` 布局引用 `record_count_`、`hit_count_`、`confirmed_`、`replaced_` 四列触发 `VueFormLayoutValidator` 失败——该四列不在快照 DDL 中（真实库/配置已先行演进，生成侧负责人已完成重新生成可佐证真实库存在这些列），`consumerXml()` 离线路径仍不可用。
+- 问题现象与触发条件：任何经 `consumerXml()` 跑完整消费配置的测试，在快照 DDL 刷新前都会因 `sensitive_hit_log` 布局校验失败；`consumerSnapshotXml()` 路径不受影响（17 项用例全部通过）。
+- 影响与分级依据：中。仅影响将测试切回 live 配置的可行性，套件本身绿色；快照 DDL 刷新会影响全部快照消费方基线，须评估而非顺手更新。
+- 与当前任务的关系：非主线，HEAD 锚定状态无需本任务改动；按非主线问题规范登记演进事实与待办。
+- 建议后续处理：核实 `consumer-current-v1` 快照 DDL 与真实库列集合差异（至少 `sensitive_hit_log` 四列），按 ISSUE-0001 版本化流程刷新快照并同步核对基线影响；此后可评估 `VueUiConventionAuditTest` 是否切回 `consumerXml()` 恢复 live 审计覆盖。
+- 责任与关联：`mybatis-generator-core` 消费基线测试维护方，负责人待指定；关联 ISSUE-0001（快照版本化模式）、project-vgosoft `sensitive-ISSUE-0010`（原触发问题，已解决待复核）。
+- 更新与关闭记录：2026-12-25 首次登记为消费侧配置缺陷迁移条目；同日消费侧修复完成、原 `InvalidConfiguration` 不再出现，条目改写为快照 DDL 滞后问题，中 / 已复现 / 待处理。2026-12-25 处理并关闭：核实差异不止四列——v1 快照为 2026-11-20 敏感词精简重构（svn r1288/r1290）之前的八表设计，真实侧已精简为四表（`sensitive_hit_log` 恢复 `record_count_`/`hit_count_`/`confirmed_`/`replaced_` 等列）。按 ISSUE-0001 版本化流程新增 `sc03/consumer-current-v2/`（去敏 `generatorConfig.xml` 四表配置 + `sql/mysql/schema_sensitive.sql` 四表 DDL 逐字副本），`consumer-current-v1` 保留不动供 `consumerSnapshotXml()` 消费方继续使用；`MetadataFactory` 重构为按快照版本解析 DDL 与表数断言，新增 `MetadataFactoryV2`（4 表），`consumerXml()` 改注入该替身；`VueUiConventionAuditTest` 全部 18 处恢复 `consumerXml()` live 审计覆盖。验证：`VueUiConventionAuditTest` 17 项 + `CasConsumerBaselineTest` 1 项通过；v1 快照消费方 `DisabledServiceEntryGenerationTest` 54、`ImportScopeAuditTest` 1、`SaveBatchGenerationTest` 5、`ExcelImportWorkflowGenerationTest` 14、`RootClassSchemaSynchronizationTest` 5、`OrderByClauseSanitizationGenerationTest` 1、`AuditFieldGenerationTest` 3 项全部通过，v1 基线无变化；同日 core 全量 823 项复跑仅余 ISSUE-0013（`SelectForUpdateGenerationTest` 层 1）与 ISSUE-0025（`SensitiveGenerationTest` 层 0）2 项已登记既有漂移，无新增失败。

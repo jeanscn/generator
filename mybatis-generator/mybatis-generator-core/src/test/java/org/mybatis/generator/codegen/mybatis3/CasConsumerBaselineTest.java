@@ -120,7 +120,7 @@ class CasConsumerBaselineTest {
         xml = xml.replaceAll("(?s)<classPathEntry\\b[^>]*/>", "")
                 .replaceAll("(?s)<jdbcConnection\\b.*?</jdbcConnection>",
                         java.util.regex.Matcher.quoteReplacement(
-                                "<connectionFactory type=\"" + MetadataFactory.class.getName() + "\"/>"));
+                                "<connectionFactory type=\"" + MetadataFactoryV2.class.getName() + "\"/>"));
         xml = xml.replaceAll("targetProject=\"[^\"]*\"", "targetProject=\"target/sc03-baseline\"");
         xml = xml.replaceAll("vueEndProjectPath=\"[^\"]*\"", "vueEndProjectPath=\"target/sc03-baseline/web\"");
         xml = xml.replaceAll(" enableCasWriteContract=\"(?:true|false)\"", "")
@@ -153,10 +153,13 @@ class CasConsumerBaselineTest {
     }
 
     private static String snapshotFile(String name) throws Exception {
-        try (InputStream input = CasConsumerBaselineTest.class.getResourceAsStream(
-                "/sc03/consumer-current-v1/" + name)) {
+        return snapshotResource("/sc03/consumer-current-v1/" + name);
+    }
+
+    private static String snapshotResource(String resource) throws Exception {
+        try (InputStream input = CasConsumerBaselineTest.class.getResourceAsStream(resource)) {
             if (input == null) {
-                throw new IllegalStateException("缺少固定消费配置快照资源：" + name);
+                throw new IllegalStateException("缺少固定消费配置快照资源：" + resource);
             }
             return new String(input.readAllBytes(), StandardCharsets.UTF_8);
         }
@@ -167,23 +170,27 @@ class CasConsumerBaselineTest {
      *
      * @author vgosoft
      */
-    public static final class MetadataFactory implements ConnectionFactory {
+    public static class MetadataFactory implements ConnectionFactory {
         @Override
         public void addConfigurationProperties(Properties properties) { }
 
         @Override
         public Connection getConnection() throws SQLException {
+            return openConnection("/sc03/consumer-current-v1/sql/mysql/schema_sensitive.sql", 8);
+        }
+
+        static Connection openConnection(String schemaResource, int expectedTables) throws SQLException {
             try {
-                return connection();
+                return connection(schemaResource, expectedTables);
             } catch (Exception failure) {
                 throw new SQLException("构建隔离元数据失败", failure);
             }
         }
 
-        private static Connection connection() throws Exception {
+        private static Connection connection(String schemaResource, int expectedTables) throws Exception {
             Map<String, List<Map<String, Object>>> columns = new LinkedHashMap<>();
             Map<String, String> remarks = new LinkedHashMap<>();
-            String ddl = snapshotSchema();
+            String ddl = snapshotResource(schemaResource);
             var tables = Pattern.compile("(?s)CREATE TABLE `([^`]+)` \\((.*?)\\) ENGINE=.*?COMMENT='([^']*)';").matcher(ddl);
             while (tables.find()) {
                 String table = tables.group(1);
@@ -216,7 +223,7 @@ class CasConsumerBaselineTest {
                 }
                 columns.put(table, rows);
             }
-            assertThat(columns).hasSize(8);
+            assertThat(columns).hasSize(expectedTables);
             Connection[] connection = new Connection[1];
             DatabaseMetaData metadata = proxy(DatabaseMetaData.class, (p, method, args) -> switch (method.getName()) {
                 case "getConnection" -> connection[0];
@@ -292,6 +299,18 @@ class CasConsumerBaselineTest {
             if (type == short.class) { return (short) 0; }
             if (type == long.class) { return 0L; }
             return null;
+        }
+    }
+
+    /**
+     * consumer-current-v2 快照元数据替身：解析精简基线四表 DDL，供 {@link #consumerXml()} live 路径离线内省。
+     *
+     * @author vgosoft-agent
+     */
+    public static final class MetadataFactoryV2 extends MetadataFactory {
+        @Override
+        public Connection getConnection() throws SQLException {
+            return openConnection("/sc03/consumer-current-v2/sql/mysql/schema_sensitive.sql", 4);
         }
     }
 }

@@ -50,7 +50,7 @@ public class VueUiConventionAuditTest {
 
     @Test
     void generatedVueFilesCarryNoHardCodedSizeOrDensitySpacing() throws Exception {
-        assertThat(audit(CasConsumerBaselineTest.consumerSnapshotXml()))
+        assertThat(audit(CasConsumerBaselineTest.consumerXml()))
                 .as("生成的 .vue 产物不得写死组件尺寸（规范 6.1）或密度档位间距 px（规范 2.4）")
                 .isEmpty();
     }
@@ -61,7 +61,7 @@ public class VueUiConventionAuditTest {
      */
     @Test
     void detailFormItemSpacingConsumesDensityVariable() throws Exception {
-        Map<String, String> contents = generateVueFiles(CasConsumerBaselineTest.consumerSnapshotXml());
+        Map<String, String> contents = generateVueFiles(CasConsumerBaselineTest.consumerXml());
         List<String> detailFiles = contents.keySet().stream()
                 .filter(name -> name.endsWith("Detail.vue"))
                 .sorted()
@@ -78,7 +78,7 @@ public class VueUiConventionAuditTest {
     @Test
     void pageNavigatorGeneratesMatchingEditAndDetailAnchorsWithComponentDefaults() throws Exception {
         Map<String, String> contents = generateVueFiles(withPageNavigator(
-                CasConsumerBaselineTest.consumerSnapshotXml(), "word_"));
+                CasConsumerBaselineTest.consumerXml(), "word_"));
 
         for (String fileName : List.of("SensitiveWordEdit.vue", "SensitiveWordDetail.vue")) {
             String generated = contents.entrySet().stream()
@@ -113,7 +113,7 @@ public class VueUiConventionAuditTest {
                 + "width=\"300\" railWidth=\"42\" tickGap=\"18\" maxHeight=\"500\" edge=\"20\" "
                 + "theme=\"dark\" showTitle=\"false\" scrollContainer=\".drawer-body\" zIndex=\"80\"";
         Map<String, String> contents = generateVueFiles(withPageNavigator(
-                CasConsumerBaselineTest.consumerSnapshotXml(), "word_", attributes));
+                CasConsumerBaselineTest.consumerXml(), "word_", attributes));
         String generated = contents.entrySet().stream()
                 .filter(entry -> entry.getKey().endsWith("SensitiveWordEdit.vue"))
                 .map(Map.Entry::getValue)
@@ -139,7 +139,7 @@ public class VueUiConventionAuditTest {
     /** 编辑页后跟打印页时，同名表单组件只生成一次，且保留编辑页导航。 */
     @Test
     void pageNavigatorSurvivesFollowingPrintPageWithoutDuplicateFormFiles() throws Exception {
-        String xml = withPageNavigator(CasConsumerBaselineTest.consumerSnapshotXml(), "word_");
+        String xml = withPageNavigator(CasConsumerBaselineTest.consumerXml(), "word_");
         int htmlStart = xml.indexOf("<generateHtml", xml.indexOf("tableName=\"sensitive_word\""));
         int htmlEnd = xml.indexOf("</generateHtml>", htmlStart) + "</generateHtml>".length();
         xml = xml.substring(0, htmlEnd)
@@ -152,7 +152,7 @@ public class VueUiConventionAuditTest {
     /** 打印页在前而编辑页显式 default 时，仍只采用默认编辑页的导航生成表单组件。 */
     @Test
     void pageNavigatorUsesDefaultFormPageAfterPrintPage() throws Exception {
-        String xml = withPageNavigator(CasConsumerBaselineTest.consumerSnapshotXml(), "word_");
+        String xml = withPageNavigator(CasConsumerBaselineTest.consumerXml(), "word_");
         int htmlStart = xml.indexOf("<generateHtml", xml.indexOf("tableName=\"sensitive_word\""));
         xml = xml.substring(0, htmlStart)
                 + "<generateHtml generate=\"true\" type=\"print\" default=\"false\" viewPath=\"print_sensitive_word\"/>"
@@ -182,7 +182,7 @@ public class VueUiConventionAuditTest {
 
     @Test
     void pageNavigatorRejectsInvalidPageTypeColumnsAndLayoutTargets() throws Exception {
-        String baseXml = CasConsumerBaselineTest.consumerSnapshotXml();
+        String baseXml = CasConsumerBaselineTest.consumerXml();
         assertThatThrownBy(() -> new ConfigurationParser(new ArrayList<>())
                 .parseConfiguration(new StringReader(withPageNavigator(baseXml, "word_")
                         .replace("type=\"editable\" viewPath=\"sensitive_word\"",
@@ -218,7 +218,7 @@ public class VueUiConventionAuditTest {
     /** includeElements 可混用列名、容器与组件 elementKey，锚点映射以运行时元素 id 为键。 */
     @Test
     void pageNavigatorNavigatesContainersAndComponentsByElementKey() throws Exception {
-        String layoutXml = CasConsumerBaselineTest.consumerSnapshotXml()
+        String layoutXml = CasConsumerBaselineTest.consumerXml()
                 .replace("includeElements=\"word_,category_id,strategy_,state_,notes_\"",
                         "includeElements=\"word_,category_id,strategy_,state_,notes_,nav_files\"");
         int htmlEnd = layoutXml.indexOf("</generateHtml>", layoutXml.indexOf("tableName=\"sensitive_word\""));
@@ -245,7 +245,7 @@ public class VueUiConventionAuditTest {
 
     @Test
     void pageNavigatorRejectsTabPanes() throws Exception {
-        String xml = CasConsumerBaselineTest.consumerSnapshotXml().replaceFirst(
+        String xml = CasConsumerBaselineTest.consumerXml().replaceFirst(
                 "<groupContainer elementKey=\"main-form-info\"[^>]*"
                         + "includeElements=\"word_,category_id,strategy_,state_,notes_\"/>",
                 "<groupContainer elementKey=\"main-tabs\" type=\"tab\" includeElements=\"main-pane\">"
@@ -265,7 +265,7 @@ public class VueUiConventionAuditTest {
     void markdownFieldEmitsMarkdownComponentInGeneratedVo() throws Exception {
         var parser = new ConfigurationParser(new ArrayList<>());
         Configuration config = parser.parseConfiguration(new StringReader(withMarkdownField(
-                CasConsumerBaselineTest.consumerSnapshotXml())));
+                CasConsumerBaselineTest.consumerXml())));
         parser.customConfig(config);
         var generator = new MyBatisGenerator(config, new DefaultShellCallback(true), new ArrayList<>());
         generator.generate(null, null, null, false);
@@ -284,7 +284,7 @@ public class VueUiConventionAuditTest {
      */
     @Test
     void markdownFieldRejectedOnPrintPages() throws Exception {
-        String xml = withMarkdownField(CasConsumerBaselineTest.consumerSnapshotXml())
+        String xml = withMarkdownField(CasConsumerBaselineTest.consumerXml())
                 .replace("type=\"editable\" viewPath=\"sensitive_word\"",
                         "type=\"print\" viewPath=\"sensitive_word\"");
         assertThatThrownBy(() -> new ConfigurationParser(new ArrayList<>())
@@ -300,7 +300,7 @@ public class VueUiConventionAuditTest {
     void markDownDescriptorEmitsMarkdownComponentAndProps() throws Exception {
         var parser = new ConfigurationParser(new ArrayList<>());
         Configuration config = parser.parseConfiguration(new StringReader(withMarkDownDescriptor(
-                CasConsumerBaselineTest.consumerSnapshotXml(), "")));
+                CasConsumerBaselineTest.consumerXml(), "")));
         parser.customConfig(config);
         var generator = new MyBatisGenerator(config, new DefaultShellCallback(true), new ArrayList<>());
         generator.generate(null, null, null, false);
@@ -331,7 +331,7 @@ public class VueUiConventionAuditTest {
     void markDownDescriptorReadonlyMergesIntoReadonlyFields() throws Exception {
         var parser = new ConfigurationParser(new ArrayList<>());
         Configuration config = parser.parseConfiguration(new StringReader(withMarkDownDescriptor(
-                CasConsumerBaselineTest.consumerSnapshotXml(), "readonly=\"true\"")));
+                CasConsumerBaselineTest.consumerXml(), "readonly=\"true\"")));
         parser.customConfig(config);
         var generator = new MyBatisGenerator(config, new DefaultShellCallback(true), new ArrayList<>());
         generator.generate(null, null, null, false);
@@ -348,7 +348,7 @@ public class VueUiConventionAuditTest {
      */
     @Test
     void markDownDescriptorRejectedOnPrintPages() throws Exception {
-        String xml = withMarkDownDescriptor(CasConsumerBaselineTest.consumerSnapshotXml(), "")
+        String xml = withMarkDownDescriptor(CasConsumerBaselineTest.consumerXml(), "")
                 .replace("type=\"editable\" viewPath=\"sensitive_word\"",
                         "type=\"print\" viewPath=\"sensitive_word\"");
         assertThatThrownBy(() -> new ConfigurationParser(new ArrayList<>())
@@ -386,7 +386,7 @@ public class VueUiConventionAuditTest {
     @Test
     void displayModeDescriptionsEmitsOnlyOnDetailComponent() throws Exception {
         Map<String, String> contents = generateVueFiles(withGenerateHtmlAttribute(
-                CasConsumerBaselineTest.consumerSnapshotXml(), "displayMode=\"descriptions\""));
+                CasConsumerBaselineTest.consumerXml(), "displayMode=\"descriptions\""));
 
         assertThat(fileEndingWith(contents, "SensitiveWordDetail.vue")).contains("displayMode=\"descriptions\"");
         assertThat(fileEndingWith(contents, "SensitiveWordEdit.vue")).doesNotContain("displayMode");
@@ -394,9 +394,9 @@ public class VueUiConventionAuditTest {
 
     @Test
     void displayModeDefaultsToFormWithoutEmittingProp() throws Exception {
-        Map<String, String> defaults = generateVueFiles(CasConsumerBaselineTest.consumerSnapshotXml());
+        Map<String, String> defaults = generateVueFiles(CasConsumerBaselineTest.consumerXml());
         Map<String, String> explicitForm = generateVueFiles(withGenerateHtmlAttribute(
-                CasConsumerBaselineTest.consumerSnapshotXml(), "displayMode=\"form\""));
+                CasConsumerBaselineTest.consumerXml(), "displayMode=\"form\""));
 
         String detail = fileEndingWith(defaults, "SensitiveWordDetail.vue");
         assertThat(detail).doesNotContain("displayMode");
@@ -405,7 +405,7 @@ public class VueUiConventionAuditTest {
 
     @Test
     void displayModeRejectsUnknownValue() throws Exception {
-        String xml = withGenerateHtmlAttribute(CasConsumerBaselineTest.consumerSnapshotXml(), "displayMode=\"table\"");
+        String xml = withGenerateHtmlAttribute(CasConsumerBaselineTest.consumerXml(), "displayMode=\"table\"");
         assertThatThrownBy(() -> new ConfigurationParser(new ArrayList<>())
                 .parseConfiguration(new StringReader(xml)))
                 .satisfies(error -> assertThat(allExceptionMessages(error)).contains("displayMode"));

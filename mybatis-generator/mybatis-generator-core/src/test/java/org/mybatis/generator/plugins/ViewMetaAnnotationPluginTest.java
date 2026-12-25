@@ -196,11 +196,11 @@ class ViewMetaAnnotationPluginTest {
         assertThat(String.join("\n", viewVo.getAnnotations())).contains("enablePreview = true");
     }
 
-    // 验证未设置或显式关闭 enablePreview 时注解文本不输出 enablePreview，与既有产物逐字一致。
+    // 验证 enablePreview 缺省为 true 时输出注解项；显式关闭时注解文本不输出 enablePreview。
     @Test
-    void enablePreviewUnsetOrFalseOmitsAnnotationItem() {
+    void enablePreviewDefaultEmitsAndFalseOmitsAnnotationItem() {
         assertThat(String.join("\n", generateViewVoAnnotations(v -> {}).getAnnotations()))
-                .doesNotContain("enablePreview");
+                .contains("enablePreview = true");
         assertThat(String.join("\n", generateViewVoAnnotations(v -> v.setEnablePreview(false)).getAnnotations()))
                 .doesNotContain("enablePreview");
     }
