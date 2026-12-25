@@ -91,9 +91,13 @@ public class ControllerCreateElementGenerator extends AbstractUnitTestElementGen
                 entityType.getShortName());
         method.addBodyLine("when({0}.updateByPrimaryKeySelective(any({1}))).thenReturn(serviceResult);\n" +
                         "        when({0}.insertSelective(any({1}))).thenReturn(serviceResult);\n" +
-                        "        when({0}.updateByPrimaryKey(any({1}))).thenReturn(serviceResult);\n" +
-                        "        when({0}.insertOrUpdate(any({1}))).thenReturn(serviceResult);\n" +
-                        "        when({0}.insert(any({1}))).thenReturn(serviceResult);\n" +
+                        "        when({0}.updateByPrimaryKey(any({1}))).thenReturn(serviceResult);",
+                mockServiceImpl, entityType.getShortName() + ".class");
+        if (introspectedTable.getRules().generateInsertOrUpdate()) {
+            method.addBodyLine("when({0}.insertOrUpdate(any({1}))).thenReturn(serviceResult);",
+                    mockServiceImpl, entityType.getShortName() + ".class");
+        }
+        method.addBodyLine("when({0}.insert(any({1}))).thenReturn(serviceResult);\n" +
                         "        final MockHttpServletResponse response = mockMvc.perform({2}\n" +
                         "                        .content(requestBody).contentType(MediaType.APPLICATION_JSON)\n" +
                         "                        .accept(MediaType.APPLICATION_JSON))\n" +

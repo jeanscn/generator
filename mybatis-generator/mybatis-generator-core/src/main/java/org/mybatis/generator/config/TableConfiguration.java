@@ -341,6 +341,23 @@ public class TableConfiguration extends PropertyHolder {
             if (javaServiceImplGeneratorConfiguration == null || !javaServiceImplGeneratorConfiguration.isGenerate()) {
                 errors.add("excelImport requires a generated Java Service implementation for table " + fqTableName);
             }
+            if (!insertOrUpdateStatementEnabled) {
+                errors.add("excelImport requires enableInsertOrUpdate != \"false\" for table " + fqTableName
+                        + " (generated import endpoint calls insertOrUpdate)");
+            }
+        }
+
+        // 旧版 excelVo 行级导入端点同样调用 insertOrUpdate；
+        // 新版 excelImport 或 sensitiveCheck 生效时该端点不生成，不应误报。
+        VoExcelGeneratorConfiguration excelVo =
+                voConfiguration == null || !voConfiguration.isGenerate() ? null : voConfiguration.getVoExcelConfiguration();
+        boolean legacyImportPlanned = excelVo != null && excelVo.isGenerate()
+                && !(importWorkflow != null && importWorkflow.isGenerate())
+                && sensitiveCheckConfigurations.stream().noneMatch(SensitiveCheckConfiguration::isEnable)
+                && javaControllerGeneratorConfiguration != null && javaControllerGeneratorConfiguration.isGenerate();
+        if (legacyImportPlanned && !insertOrUpdateStatementEnabled) {
+            errors.add("excelVo requires enableInsertOrUpdate != \"false\" for table " + fqTableName
+                    + " (generated legacy import endpoint calls insertOrUpdate)");
         }
 
         if (generatedKey != null) {

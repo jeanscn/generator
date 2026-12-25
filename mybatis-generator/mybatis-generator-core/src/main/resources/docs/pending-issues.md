@@ -3,7 +3,7 @@
 > 所属项目：`generator/mybatis-generator`
 > 模块/范围：`mybatis-generator-core`
 > 规范：[非主线问题登记与后续处理规范](D:\java\idea_projs0\trunk\vgosoft-basic\vgosoft-doc-spec\src\main\resources\docs\deferred-issue-management-standard.md)
-> 更新时间：2026-12-24
+> 更新时间：2026-12-25
 
 ## 1. 问题总览
 
@@ -34,6 +34,8 @@
 | generator-core-ISSUE-0026 | 低 | 测试与基线 | `ImportScopeAuditTest` 审计 `IGenSensitiveWord.java` 存在未引用 import `VgoFesodSheet`（既有） | 已复现并修复 | 已解决（签名工厂移除无使用的外部类 import） | 待复核 | 2026-12-02 | E01 多值字段查询任务全量回归旁路发现；与 ISSUE-0013 同类输出演进漂移 |
 | generator-core-ISSUE-0027 | 低 | 生成逻辑 | `htmlButton` 的 `localeKey` 属性生成至前端视图配置但 tmri-ui4 无消费方 | 已修复并回归 | 已解决 | 待复核 | 2026-12-08 | [帮助手册三层结构任务书](D:\java\idea_projs0\trunk\vgosoft-basic\vgosoft-bizcore\src\main\resources\docs\task\manual-structure-task.md) M06 旁路发现 |
 | generator-core-ISSUE-0028 | 中 | 生成逻辑 | 开启版本检查时生成的 Service 包含非法右花括号 | 已修复并回归 | 待复核 | — | 2026-12-24 | [文件发布人任务书](D:\java\idea_projs7\project-vgosoft\vgosoft-application\src\main\resources\docs\task\file-publish-user-task.md) G02 旁路发现；2026-12-24 修正无参花括号行并增加 JavaParser 回归 |
+| generator-core-ISSUE-0029 | 中 | 测试与基线 | `enablePreview` 两项断言失败：`VoViewEnablePreviewParserTest.shouldDefaultEnablePreviewToFalse`、`ViewMetaAnnotationPluginTest.enablePreviewUnsetOrFalseOmitsAnnotationItem`（317cf996 引入） | 已复现 | 待处理 | — | 2026-12-25 | 无 |
+| generator-core-ISSUE-0030 | 中 | 契约 | 消费仓 vgosoft-sensitive `sensitive_hit_log_detail` 不一致配置命中新增快速失败校验，`consumerXml()` 类测试在消费侧修复前将持续失败 | 源码已定位 | 已迁移 | — | 2026-12-25 | 主记录 project-vgosoft `sensitive-ISSUE-0010` |
 
 ## 2. 问题详情
 
@@ -346,3 +348,25 @@
 - 建议后续处理：二选一——①前端在按钮渲染处接入 `localeKey`（`i18n.t(localeKey)` 优先、回退 `label`），使语言键契约生效；②若无 i18n 诉求则从 `@HtmlButton`/DTD 移除该属性。处理前先排查是否有其他渠道消费（如视图配置序列化后被非 Vue 端使用）。
 - 责任与关联：`mybatis-generator-core` Vue3 视图配置生成维护方与 tmri-ui4 按钮渲染维护方，负责人待指定；关联 doc-spec-ISSUE-0003（生成产物契约与消费方成文清单同类问题）。
 - 更新与关闭记录：2026-12-08 首次登记，低 / 源码已定位 / 待处理。2026-12-24 按负责人指定的方案一处理：`tmri-ui4` Framework 的 `VgoButton`、表格工作流新建按钮和表格选择按钮按当前宿主语言翻译 `localeKey`，语言链无键时回退 `label`；无键时保持原文案及提示行为。补充 `IButtonProps.localeKey`、`vgoTable.addChild` 中英文资源与组件文档；`ViewDtTableAnnotationMappings` 亦将该注解转换为列表及内嵌表格按钮对象，其他 HTML 消费端未改。前端类型检查及按钮定向回归通过；未执行浏览器、真实接口或重新生成验收，独立复核待安排。
+
+### generator-core-ISSUE-0029 `enablePreview` 两项断言失败：`VoViewEnablePreviewParserTest.shouldDefaultEnablePreviewToFalse`、`ViewMetaAnnotationPluginTest.enablePreviewUnsetOrFalseOmitsAnnotationItem`（317cf996 引入）
+
+- 发现来源：2026-12-25 `enableInsertOrUpdate`/`excelVo` 不一致快速失败任务的 core 全量回归（`mvn -pl mybatis-generator-core test`）旁路发现。
+- 位置与证据：`VoViewEnablePreviewParserTest.java:39` `Expecting value to be false but was true`（解析层默认期望 false、实际 true）；`ViewMetaAnnotationPluginTest.java:203` 断言 `enablePreview` 未设置或 false 时 `@ViewTableMeta` 应省略 `enablePreview` 注解项，实际仍输出。失败用例均来自 HEAD 提交 `317cf996 feat(generator): viewVo 新增 enablePreview 行数据预览配置链路` 的同批测试文件。
+- 问题现象与触发条件：直接执行两个测试类即失败。本次任务改动仅涉及 `TableConfiguration.validate`（无解析输出）、service/controller/unittest 元素生成，均不触及 viewVo 解析与 `ViewMetaAnnotationPlugin`，失败与本任务无关。
+- 影响与分级依据：中。要么是 `enablePreview` 默认值的实现与测试契约不一致（应为 false 实际 true），要么是注解项省略条件实现与断言口径偏差；属新增特性自身缺陷，影响回归信号但不阻塞其他特性。
+- 与当前任务的关系：非主线，本任务只登记，未修改解析/插件代码或断言。
+- 建议后续处理：对照 317cf996 中 `enablePreview` 默认语义的设计意图确认应以实现还是断言为准——若默认应为 false 则修正解析默认；若默认 true 属设计变更则更新两项断言。处理时可顺带核实 DTD 注释与 `generator-config-guide.md` 对默认值的描述一致性。
+- 责任与关联：`mybatis-generator-core` viewVo 预览特性维护方，负责人待指定；关联提交 317cf996。
+- 更新与关闭记录：2026-12-25 首次登记，中 / 已复现 / 待处理；未修改。
+
+### generator-core-ISSUE-0030 消费仓 vgosoft-sensitive `sensitive_hit_log_detail` 不一致配置命中新增快速失败校验，`consumerXml()` 类测试在消费侧修复前将持续失败
+
+- 发现来源：2026-12-25 `enableInsertOrUpdate`/`excelVo` 不一致快速失败任务的 core 全量回归，`VueUiConventionAuditTest` 全部 14 项用例（12 错误 + 2 失败）统一报 `InvalidConfiguration: excelVo requires enableInsertOrUpdate != "false" for table sensitive_hit_log_detail`。
+- 位置与证据：`CasConsumerBaselineTest.consumerXml()` 读取 `D:\java\idea_projs7\project-vgosoft\vgosoft-sensitive\src\main\resources\generatorConfig.xml` 真实配置，其中 `sensitive_hit_log_detail`（约 :294-334）为 `enableInsertOrUpdate="false"` + `excelVo generate="true"` + `excelImport generate="false"`；该组合经本次新校验快速失败属预期行为，且已核实消费仓在库生成产物 `AbstractSensitiveHitLogDetailController.java:268` 确调用不存在的 `insertOrUpdate`，为真实缺陷而非误报。
+- 问题现象与触发条件：任何经 `consumerXml()` 跑完整消费配置的测试在消费侧修正配置前都会失败；测试资源快照 `sc03/consumer-current-v1/generatorConfig.xml` 中该表 `generateVo="false"` 不触发校验。
+- 影响与分级依据：中。新校验按设计拦截真实破损配置；本侧影响仅限 `consumerXml()` 消费方（当前仅 `VueUiConventionAuditTest`）。
+- 与当前任务的关系：消费侧根因修复（改配置+重新生成）属跨仓业务决策，主记录已登记至 project-vgosoft；本侧按 ISSUE-0001 既定的快照版本化模式，将 `VueUiConventionAuditTest` 全部 `consumerXml()` 调用切换为 `consumerSnapshotXml()`（18 处），切换后 17 项用例全部通过。
+- 建议后续处理：待 `sensitive-ISSUE-0010` 处理完成、消费仓修正配置并重新生成后，评估 `VueUiConventionAuditTest` 是否需回到 `consumerXml()` 以保持对 live 配置的审计覆盖；届时同步刷新 `consumer-current-v1` 快照以纳入消费侧修正。
+- 责任与关联：`mybatis-generator-core` 消费基线测试维护方，负责人待指定；主记录 `D:\java\idea_projs7\project-vgosoft\vgosoft-sensitive\src\main\resources\docs\pending-issues.md` sensitive-ISSUE-0010；关联 ISSUE-0001（快照版本化模式）。
+- 更新与关闭记录：2026-12-25 首次登记，中 / 源码已定位 / 已迁移（主记录在 project-vgosoft）；本侧测试锚定调整已随主线改动完成。

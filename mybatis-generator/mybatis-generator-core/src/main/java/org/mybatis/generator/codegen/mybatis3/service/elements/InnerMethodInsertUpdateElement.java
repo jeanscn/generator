@@ -96,11 +96,13 @@ public class InnerMethodInsertUpdateElement extends AbstractServiceElementGenera
                                             "                        return bean.updateByPrimaryKeySelective(item);\n" +
                                             "                    }");
                                     innerInsertUpdateMethod.addBodyLine("    }).collect(Collectors.toList());");
-                                    innerInsertUpdateMethod.addBodyLine("case \"INSERTORUPDATE\":");
-                                    innerInsertUpdateMethod.addBodyLine("return items.stream().map(item->{");
-                                    printSetRelationValue(innerInsertUpdateMethod, config);
-                                    innerInsertUpdateMethod.addBodyLine("    return bean.insertOrUpdate(item);");
-                                    innerInsertUpdateMethod.addBodyLine("    }).collect(Collectors.toList());");
+                                    if (config.isEnableInsertOrUpdate()) {
+                                        innerInsertUpdateMethod.addBodyLine("case \"INSERTORUPDATE\":");
+                                        innerInsertUpdateMethod.addBodyLine("return items.stream().map(item->{");
+                                        printSetRelationValue(innerInsertUpdateMethod, config);
+                                        innerInsertUpdateMethod.addBodyLine("    return bean.insertOrUpdate(item);");
+                                        innerInsertUpdateMethod.addBodyLine("    }).collect(Collectors.toList());");
+                                    }
                                     innerInsertUpdateMethod.addBodyLine("case \"DELETE\":");
                                     innerInsertUpdateMethod.addBodyLine("return items.stream().map(i -> {");
                                     innerInsertUpdateMethod.addBodyLine("int ret = bean.deleteByPrimaryKey(i.getId()).getResult();");
@@ -125,9 +127,11 @@ public class InnerMethodInsertUpdateElement extends AbstractServiceElementGenera
                                             "                    serviceResult = bean.updateByPrimaryKeySelective(item);\n" +
                                             "                }");
                                     printSetRelationValue2(innerInsertUpdateMethod, config);
-                                    innerInsertUpdateMethod.addBodyLine("case \"INSERTORUPDATE\":");
-                                    innerInsertUpdateMethod.addBodyLine(" serviceResult = bean.insertOrUpdate(item);");
-                                    printSetRelationValue2(innerInsertUpdateMethod, config);
+                                    if (config.isEnableInsertOrUpdate()) {
+                                        innerInsertUpdateMethod.addBodyLine("case \"INSERTORUPDATE\":");
+                                        innerInsertUpdateMethod.addBodyLine(" serviceResult = bean.insertOrUpdate(item);");
+                                        printSetRelationValue2(innerInsertUpdateMethod, config);
+                                    }
                                     innerInsertUpdateMethod.addBodyLine("case \"DELETE\":\n" +
                                             "                int ret = bean.deleteByPrimaryKey(item.getId()).getResult();\n" +
                                             "                return ret > 0 ? ServiceResult.success(item,ret) : ServiceResult.failure(ServiceCodeEnum.FAIL);\n" +

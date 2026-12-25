@@ -160,6 +160,34 @@ class ExcelImportWorkflowGenerationTest {
                 .hasMessageContaining("maxEntryBytes");
     }
 
+    /** excelImport 启用而表级 enableInsertOrUpdate 关闭时，配置校验必须快速失败。 */
+    @Test
+    void rejectsWorkflowWhenInsertOrUpdateDisabled() throws Exception {
+        assertThatThrownBy(() -> generate(parse(disableInsertOrUpdate(workflowXml(false)))))
+                .hasMessageContaining("excelImport requires enableInsertOrUpdate");
+    }
+
+    /** 旧版 excelVo 行级导入端点同样调用 insertOrUpdate，关闭时配置校验必须快速失败。 */
+    @Test
+    void rejectsLegacyExcelVoWhenInsertOrUpdateDisabled() throws Exception {
+        assertThatThrownBy(() -> generate(parse(disableInsertOrUpdate(
+                enableLegacyExcelVo(consumerXmlWithoutWorkflow())))))
+                .hasMessageContaining("excelVo requires enableInsertOrUpdate");
+    }
+
+    /** sensitiveCheck 抑制旧导入端点时，enableInsertOrUpdate 关闭不得误报。 */
+    @Test
+    void toleratesDisabledInsertOrUpdateWhenSensitiveSuppressesLegacyImport() throws Exception {
+        Map<String, String> generated = generate(parse(disableInsertOrUpdate(
+                enableSensitiveCheckOnly(enableLegacyExcelVo(consumerXmlWithoutWorkflow())))));
+        String controller = generated.values().stream()
+                .filter(source -> source.contains("class AbstractSensitiveWordController"))
+                .findFirst().orElseThrow();
+        assertThat(controller)
+                .contains("exportPost")
+                .doesNotContain("getImportReadListener(");
+    }
+
     /** 未配置新工作流时，旧生成输出不得出现预览或确认入口。 */
     @Test
     void leavesLegacyExcelImportDisabledWhenWorkflowIsNotConfigured() throws Exception {
@@ -263,6 +291,30 @@ class ExcelImportWorkflowGenerationTest {
 
     private static String disabledWorkflowXml() throws Exception {
         return workflowXml(false).replace(EXCEL_IMPORT, "<excelImport generate=\"false\"/>");
+    }
+
+    private static String disableInsertOrUpdate(String xml) {
+        String target = "tableName=\"sensitive_word\" domainObjectName=\"SensitiveWord\"";
+        if (!xml.contains(target)) {
+            throw new IllegalStateException("Sensitive word table configuration was not found");
+        }
+        // insertOrUpdate 不再生成时，其 disabledMethod 停用条目一并移除以保持组合自身一致。
+        return xml.replace(target, target + " enableInsertOrUpdate=\"false\"")
+                .replaceAll("(?s)<disabledMethod signature=\"insertOrUpdate\\([^\"]*\\)\"[^>]*/>", "");
+    }
+
+    private static String enableSensitiveCheckOnly(String xml) {
+        String tableStart = "<table ignore=\"false\" tableName=\"sensitive_word\"";
+        int start = xml.indexOf(tableStart);
+        int end = start < 0 ? -1 : xml.indexOf("</table>", start);
+        if (end < 0) {
+            throw new IllegalStateException("Sensitive word table configuration was not found");
+        }
+        String table = xml.substring(start, end);
+        if (!table.contains("<sensitiveCheck")) {
+            table += "<sensitiveCheck columns=\"word_\"/>\n";
+        }
+        return xml.substring(0, start) + table + xml.substring(end);
     }
 
     private static String withTemplateDescriptors(String xml) {

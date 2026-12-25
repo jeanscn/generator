@@ -218,7 +218,8 @@
             11、enableUpdateByExample 是否生成updateByExample方法，默认true
             12、enableUpdateBatch 是否生成updateBatch方法，默认true
             13、enableInsertBatch 是否生成insertBatch方法，默认true
-            14、enableInsertOrUpdate 是否生成insertOrUpdate方法，默认true
+            14、enableInsertOrUpdate 是否生成insertOrUpdate方法，默认true。
+                注意：excelVo/excelImport 的导入端点会调用insertOrUpdate，配置为false且启用导入端点时生成校验将失败。
             15、enableFileUpLoad 是否生成文件上传方法，默认false
             16、enableFileDownLoad 是否生成文件下载方法，默认false
             17、enableFileDelete 是否生成文件删除方法，默认false
@@ -538,7 +539,7 @@
             5、enableInsert 是否支持级联insert处理
             6、enableUpdate 是否支持级联update处理
             7、enableDelete 是否支持级联delete处理
-            8、enableInsertOrUpdate 是否支持级联insertOrUpdate处理
+            8、enableInsertOrUpdate 是否支持级联insertOrUpdate处理，启用时要求子表自身也开启表级enableInsertOrUpdate（默认true）
             9、beanClassFullName 集合类型modelType对应的service的完整类名，注意：是子类的，不能是genXXXX
             10、relationProperty 子集记录对应的属性名，如果子数据关系字段（一般为外键），通过指定该值可以生成赋值操作
             11、remark 备注
@@ -576,7 +577,7 @@
             5、enableInsert 是否支持级联insert处理
             6、enableUpdate 是否支持级联update处理
             7、enableDelete 是否支持级联delete处理
-            8、enableInsertOrUpdate 是否支持级联insertOrUpdate处理
+            8、enableInsertOrUpdate 是否支持级联insertOrUpdate处理，启用时要求子表自身也开启表级enableInsertOrUpdate（默认true）
             9、beanClassFullName 集合类型modelType对应的service的完整类名，注意：是子类的，不能是genXXXX
             10、relationProperty 子集记录对应的属性名，如果子数据关系字段（一般为外键），通过指定该值可以生成赋值操作.例：假如主表的id_关联从表的apply_id，则此处为applyId
             11、remark 备注
@@ -1933,6 +1934,8 @@
            6、importExcludeColumns 可选 当没有配置importIncludeColumns时，Excel导入模型排除的字段名,多值使用","。如果配置importIncludeColumns属性，本配置项不生效;
            7、importIgnoreFields 可选 Excel导入模型忽略的字段名,多值使用","，生成时会为忽略字段添加@ExcelIgnore注解
            8、equalsAndHashCodeColumns：可选，指定生成equals和HashCode方法的列名。默认为hashCode为id属性，如果根据需要指定为其他列，则需要配置该属性，此处指定后会覆盖generateVo的指定；
+           注意：本元素启用且未启用excelImport、sensitiveCheck时，生成的import端点会调用insertOrUpdate，
+               要求表级enableInsertOrUpdate不为false，否则生成校验失败。
            property配置：无
         -->
         <!ELEMENT excelVo (property*,overridePropertyValue*,additionalProperty*)>
@@ -1956,6 +1959,7 @@
            maxRows 限制数据行数，
            maxErrorMessages 限制解析/预览错误数量。
            可选 additionalProperty 用于给 ExcelImportVo 增加业务导入字段。
+           注意：直写导入端点调用insertOrUpdate，要求表级enableInsertOrUpdate不为false，否则生成校验失败。
         -->
         <!ELEMENT excelImport (property*,additionalProperty*)>
         <!ATTLIST excelImport

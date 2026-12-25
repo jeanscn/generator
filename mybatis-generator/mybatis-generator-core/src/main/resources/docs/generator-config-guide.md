@@ -654,11 +654,11 @@ for (Class<?> type = entityClass; type != null && type != Object.class; type = t
 
 模板表头可复用 `generateHtml` 中对应物理列的 `htmlElementDescriptor` 配置：`tips` 写入表头批注；未设置 `tips` 时使用物理列注释作为回退说明。`dataSource="DictEnum"` 且配置了枚举类的固定选项，会按枚举声明生成单元格下拉；实现 `IBaseEnum` 的枚举使用 `code()` 作为实际导入值，其他枚举使用常量名。动态数据源（如 `Dict`、组织或用户）不生成下拉，选项不会写入模板数据行。模板仍保持原有表头结构；无说明、无固定选项的列不增加元数据。`importIgnoreFields` 指定的字段不生成说明或下拉；自定义非物理附加字段没有物理列注释回退。
 
-**默认导入边界：** 当前生成的 `POST import` 保存上传文件到本地 `upload` 路径后解析 Excel，再将行映射为 Entity 并逐条调用 `insertOrUpdate`；成功数按实际成功项计数。因此它可能更新已有数据，且代码没有为整份文件提供全有或全无事务保证，某些行成功、其他行失败时已成功行不会因该接口而自动回滚。默认配置也没有通过上述字段属性定义预览/确认、仅新增、业务级重复检查、文件/行数限制或预览过期控制；不能把通用导入端点直接当作这些业务契约的实现。需要预览后确认、严格整批原子性或特定业务校验时，应先设计可验证的共享生成器扩展契约和业务实现，不要仅开启 `excelVo`。
+**默认导入边界：** 当前生成的 `POST import` 保存上传文件到本地 `upload` 路径后解析 Excel，再将行映射为 Entity 并逐条调用 `insertOrUpdate`；成功数按实际成功项计数。该端点依赖表级 `insertOrUpdate` 方法，要求 `enableInsertOrUpdate` 不为 `false`，否则配置校验失败、生成中止。因此它可能更新已有数据，且代码没有为整份文件提供全有或全无事务保证，某些行成功、其他行失败时已成功行不会因该接口而自动回滚。默认配置也没有通过上述字段属性定义预览/确认、仅新增、业务级重复检查、文件/行数限制或预览过期控制；不能把通用导入端点直接当作这些业务契约的实现。需要预览后确认、严格整批原子性或特定业务校验时，应先设计可验证的共享生成器扩展契约和业务实现，不要仅开启 `excelVo`。
 
 ### 5.1.1 显式 Excel 导入工作流（预览 + 直写双端点）
 
-`excelImport` 是与 `excelVo` 分离、默认关闭的导入工作流配置。启用时仍须启用父级 `<generateVo generate="true">`，并生成 Java Controller、Service 及 Service 实现；当前 `mybatis-generator-config_1_8_0.dtd` 中的全部资源限制均为必填正数。`maxInputBytes` 不能超过 `Integer.MAX_VALUE`，`maxEntryBytes` 不能超过 `maxExpandedBytes`：
+`excelImport` 是与 `excelVo` 分离、默认关闭的导入工作流配置。启用时仍须启用父级 `<generateVo generate="true">`，并生成 Java Controller、Service 及 Service 实现；直写端点调用 `insertOrUpdate`，表级 `enableInsertOrUpdate` 须不为 `false`，否则配置校验失败；当前 `mybatis-generator-config_1_8_0.dtd` 中的全部资源限制均为必填正数。`maxInputBytes` 不能超过 `Integer.MAX_VALUE`，`maxEntryBytes` 不能超过 `maxExpandedBytes`：
 
 ```xml
 <generateVo generate="true">
@@ -2322,7 +2322,7 @@ SQL、CachePo 和 `ServiceMethods` 注解共用有效排序解析。生成器将
                      whereColumn="id_"/>
 ```
 
-用途：给实体添加一对多集合属性，适合子表、成员列表、明细集合等场景。
+用途：给实体添加一对多集合属性，适合子表、成员列表、明细集合等场景。`enableInsertOrUpdate` 级联分支在父表 `insertOrUpdate` 时调用子表 Service 的 `insertOrUpdate`，启用时要求子表自身也开启表级 `enableInsertOrUpdate`（默认 `true`）；`javaModelAssociation` 同样适用。
 
 ## 14. 配置前准备与数据收集（建议先做）
 

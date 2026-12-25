@@ -1,6 +1,5 @@
 package org.mybatis.generator.codegen.mybatis3.controller;
 
-import com.vgosoft.core.constant.enums.db.DefaultColumnNameEnum;
 import com.vgosoft.tool.core.VStringUtil;
 import lombok.Getter;
 import lombok.Setter;
@@ -271,7 +270,7 @@ public abstract class AbstractControllerElementGenerator extends AbstractGenerat
         if (introspectedTable.getRules().isGenerateRequestVo() && introspectedTable.getRules().generateRelationWithSubSelected()) {
             method.addBodyLine("if ({0}.isCascadeResult()) '{'", requestVoVar);
             method.addBodyLine("result = ServiceResult.success({0}.selectByExampleWithRelation(example));", serviceBeanName);
-            if (introspectedTable.getColumn(DefaultColumnNameEnum.PARENT_ID.columnName()).isPresent()) {
+            if (introspectedTable.getRules().isModelEnableChildren()) {
                 method.addBodyLine("'}' else if ({0}.isCountChildren())'{'", requestVoVar);
                 method.addBodyLine("result = {0}.selectByExampleWithChildrenCount(example);", serviceBeanName);
             }
